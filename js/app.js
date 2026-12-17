@@ -333,6 +333,12 @@ function confirmarCheckin(id, desconfirmar = false, xp = true) {
       usuario.pontos += 2;
       mostrarToast('Bug confirmado! +2 XP');
     }
+
+    // Remove o ❌
+    if (checkinsGone.includes(id)) {
+      checkinsGone = checkinsGone.filter(item => item !== id);
+      c.alertaFoiEmbora--;
+    }
   }
   verificarConquistas();
   salvarDados();
@@ -348,10 +354,17 @@ function checkinIsGone(id, isGone = true){
     c.alertaFoiEmbora++;
     usuario.alertaFoiEmbora++;
     mostrarToast('Bug foi embora!');
+
+    // Remove a confirmação
+    if (checkinsConfirmados.includes(id) && !checkinsDesconfirmados.includes(id)) {
+      c.confirmacoes--;
+      checkinsDesconfirmados.push(id)
+    }
+
   } else {
     c.alertaFoiEmbora--;
     usuario.alertaFoiEmbora--;
-    mostrarToast('Bug ainda está lá!');
+    mostrarToast('Bug pode estar lá!');
   }
   verificarConquistas();
   salvarDados();
@@ -635,6 +648,9 @@ function registrarEventos() {
     const botaoConfirmar = e.target.closest('.btn-confirmar');
     const botaoAlertaFoiEmbora = e.target.closest('.btn-alertaFoiEmbora');
     const botaoOpcoes = e.target.closest('.btn-opcoes');
+    const botaoEditar = e.target.closest('.btn-editar');
+    const botaoApagar = e.target.closest('.btn-apagar');
+
 
     if (botaoConfirmar) {
       console.log(checkinsConfirmados, Number(botaoConfirmar.dataset.id));
@@ -675,6 +691,14 @@ function registrarEventos() {
 
       menu.classList.toggle('menu-aberto');
   }
+
+  if (botaoEditar) {
+
+  }
+
+   if (botaoApagar) {
+    apagarCheckin(Number(botaoApagar.dataset.id))
+   }
     
   });
 

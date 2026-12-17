@@ -194,7 +194,7 @@ main { flex: 1; position: relative; overflow: hidden; }
   border-radius: 20px;
   padding: 4px 8px;
   font-size: .75rem;
-  background-color: #eaf4ea;
+  background-color: rgba(234, 244, 234, 1.0);
 }
 .btn-alertaFoiEmbora {
   align-self: flex-start;
@@ -223,13 +223,15 @@ main { flex: 1; position: relative; overflow: hidden; }
 
 .menu-opcoes {
     display: flex;
+    flex-direction: row;
     gap: 6px;
     position: absolute;
-    right: 0;
-    bottom: 35px;
+    right: 35px;
+    bottom: 0;
 
     opacity: 0;
-    transform: translateY(8px) scale(0.95);
+    transform: translateX(8px) scale(0.95);
+    transform-origin: right center;
     pointer-events: none;
 
     transition: all 0.2s ease;
@@ -237,27 +239,30 @@ main { flex: 1; position: relative; overflow: hidden; }
 
 .menu-opcoes.menu-aberto {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateX(0) scale(1);
     pointer-events: auto;
 }
 
 .menu-opcoes button {
     border: none;
-    border-radius: 8px;
-    padding: 8px 12px;
+    border-radius: 6px;
+    padding: 5px 9px;
     cursor: pointer;
     white-space: nowrap;
-    font-size: 13px;
+    font-size: .75rem;
     background: white;
     box-shadow: 0 2px 8px rgba(0,0,0,0.15);
 }
 
 .btn-editar {
-    color: #2563eb;
+    color: #000;
+    background-color: rgba(108, 184, 247, 0.9) !important;
 }
 
 .btn-apagar {
-    color: #dc2626;
+    color: #000;
+    background-color: rgba(220, 60, 60, 0.50) !important;
+    
 }
 .vazio { text-align: center; color: var(--texto-claro); padding: 40px 0; }
 

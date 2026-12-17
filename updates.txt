@@ -61,7 +61,7 @@ SOLUÇÃO:- Adicionei um botão ao lado do botão de confirmação na tela 'List
 SE ❌ >= 2, o checkin fica com fundo avermelhado, com uma mensagem aparecendo no canto inferior
  - Para isso, coloquei um dois 'if' dentro de ' lista.innerHTML' e, no CSS, adicionei 'flex-wrap: wrap;' no '.item'
 
-confirmação remove o X e vice-versa
+confirmação remove o X e vice-versa, com personalização da UI
 
 
 --------------------------------------------------------------------------------------------------------------------------------
@@ -82,4 +82,17 @@ SOLUÇÃO:- Classe usuário tem um novo parâmetro 'id', um número aleatório d
         - **IMPORTANTE: em um sistema real, online e com diversos usuário, cada usuário teria que ter um id atruibuído de forma mais avançada. Aqui apenas usei 1234567890
         e Math.random pois é um sistema offline
 
+        - A deleção ocorre removendo o checkin de 'checkins = []'
 
+
+
+--------------------------------------------------------------------------------------------------------------------------------
+
+
+PERSONALIZAÇÃO DE FOTO DE PERFIL ADICIONADA
+
+
+--------------------------------------------------------------------------------------------------------------------------------
+
+
+PROBLEMA:

@@ -476,6 +476,31 @@ function atualizarPerfil() {
       `Faltam ${proximo.min - usuario.pontos} XP para ${proximo.nome}`;
   }
 
+  // Foto personalizada
+  document.getElementById('inputFotoPerfil').addEventListener('change', function(e) {
+    const arquivo = e.target.files[0];
+
+    if (!arquivo) return;
+
+    if (!arquivo.type.startsWith('image/')) {
+        alert('Selecione uma imagem válida.');
+        return;
+    }
+
+    const reader = new FileReader();
+
+   reader.onload = function(event) {
+    const foto = event.target.result;
+
+    usuario.foto = foto;
+    salvarDados();
+
+    document.getElementById('fotoPerfil').src = foto;
+};;
+
+    reader.readAsDataURL(arquivo);
+});
+
   document.getElementById('pontosTopo').textContent = usuario.pontos + ' XP';
   document.getElementById('pontosPerfil').textContent = usuario.pontos + ' XP';
   document.getElementById('nivelUsuario').textContent = atual.nome;
@@ -754,6 +779,10 @@ async function iniciar() {
   renderLista();
   atualizarIndice();
   atualizarPerfil();
+
+  if (usuario.foto) {
+    document.getElementById('fotoPerfil').src = usuario.foto;
+}
 }
 
 document.addEventListener('DOMContentLoaded', iniciar);

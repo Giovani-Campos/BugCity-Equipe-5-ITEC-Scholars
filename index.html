@@ -93,7 +93,17 @@
     <!-- Perfil -->
     <section class="tela" id="tela-perfil">
       <div class="cartao perfil-topo">
-        <img src="assets/bugcity-icone.svg" class="avatar">
+        <label for="inputFotoPerfil" class="avatar-container">
+          <img src="assets/bugcity-icone.svg" class="avatar" id="fotoPerfil">
+          <span class="avatar-editar">📷</span>
+      </label>
+
+      <input 
+          type="file" 
+          id="inputFotoPerfil" 
+          accept="image/*" 
+          hidden
+      >
         <div>
           <input id="nomeUsuario" class="nome-usuario" value="Sensor anônimo">
           <div class="nivel" id="nivelUsuario">Noob do Bairro</div>

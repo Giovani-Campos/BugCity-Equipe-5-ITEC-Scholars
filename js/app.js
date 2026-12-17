@@ -23,6 +23,8 @@ let fotoBase64 = null;
 let checkinsConfirmados = [];
 let checkinsDesconfirmados = [];
 
+let checkinsGone = [];
+
 const STORAGE_TEMA = 'bugcity_tema';
 const TEMA_PADRAO = { itec: '#FFFFFF', scholars: '#FFFFFF' };
 
@@ -31,11 +33,13 @@ const TEMA_PADRAO = { itec: '#FFFFFF', scholars: '#FFFFFF' };
 function carregarDados() {
   checkins = JSON.parse(localStorage.getItem(STORAGE_CHECKINS)) || [];
   usuario = JSON.parse(localStorage.getItem(STORAGE_USUARIO)) || {
+    id: 1234567890,
     nome: 'Sensor anônimo',
     pontos: 0,
     checkins: 0,
     fotos: 0,
     confirmacoes: 0,
+    alertaFoiEmbora: 0,
     porCategoria: {},
     conquistas: []
   };
@@ -188,6 +192,7 @@ function htmlPopup(c) {
     ${foto}
     <small>por ${c.autor} · ${c.confirmacoes} confirmações</small>
   `;
+  // <small>por ${c.autor} · ${c.alertaFoiEmbora} confirmações</small>
 }
 
 // Um item da lista do grupo: ícone da categoria + conteúdo do popup
@@ -267,7 +272,7 @@ function renderLista() {
   const filtro = document.getElementById('filtroCategoria').value;
   const aqui = posicaoUsada();
 
-  const proximos = checkins
+  const proximos = [...checkins].reverse()
     .map(c => ({ ...c, distancia: distanciaKm(aqui, c) }))
     .filter(c => c.distancia <= RAIO_KM)
     .filter(c => filtro === 'todas' || c.categoria === filtro)
@@ -283,7 +288,7 @@ function renderLista() {
   lista.innerHTML = proximos.map(c => {
     const cat = buscarCategoria(c.categoria);
     return `
-      <li class="item">
+      <li class="item ${c.alertaFoiEmbora >= 2 ? 'item-alerta' : ''}">
         ${htmlIcone(cat, 'icone-cat item-icone')}
         <div class="item-texto">
           <div class="item-titulo">
@@ -296,6 +301,19 @@ function renderLista() {
           ${c.foto ? `<img src="${c.foto}" class="item-foto">` : ''}
         </div>
         <button class="btn-confirmar" data-id="${c.id}">👍 ${c.confirmacoes}</button>
+        <button class="btn-alertaFoiEmbora" data-id="${c.id}">❌ ${c.alertaFoiEmbora}</button>
+        
+         ${c.idUsuario === usuario.id ? `
+        <div class="acoes-checkin">
+            <button class="btn-opcoes" data-id="${c.id}">⋯</button>
+            <div class="menu-opcoes">
+                <button class="btn-editar" data-id="${c.id}">✏️ Editar</button>
+                <button class="btn-apagar" data-id="${c.id}">🗑️ Apagar</button>
+            </div>
+        </div>
+    ` : ''}
+
+        ${c.alertaFoiEmbora >= 2 ? `<p class="aviso-alerta">⚠️ Muitos usuários indicaram que este alerta não existe mais.</p>` : ''}
       </li>`;
   }).join('');
 }
@@ -316,6 +334,36 @@ function confirmarCheckin(id, desconfirmar = false, xp = true) {
       mostrarToast('Bug confirmado! +2 XP');
     }
   }
+  verificarConquistas();
+  salvarDados();
+  renderLista();
+  renderMapa();
+  atualizarPerfil();
+}
+
+function checkinIsGone(id, isGone = true){
+  const c = checkins.find(item => item.id === id);
+  if (!c) return;
+  if (isGone) {
+    c.alertaFoiEmbora++;
+    usuario.alertaFoiEmbora++;
+    mostrarToast('Bug foi embora!');
+  } else {
+    c.alertaFoiEmbora--;
+    usuario.alertaFoiEmbora--;
+    mostrarToast('Bug ainda está lá!');
+  }
+  verificarConquistas();
+  salvarDados();
+  renderLista();
+  renderMapa();
+  atualizarPerfil();
+}
+
+function apagarCheckin(id){
+  const c = checkins.find(item => item.id === id);
+  if (!c) return;
+  checkins = checkins.filter(item => item.id !== id);
   verificarConquistas();
   salvarDados();
   renderLista();
@@ -460,6 +508,7 @@ function enviarCheckin(evento) {
 
   const novo = {
     id: Date.now(),
+    idUsuario: usuario.id,
     categoria,
     gravidade,
     descricao,
@@ -469,14 +518,15 @@ function enviarCheckin(evento) {
     lng: p.lng,
     data: new Date().toISOString(),
     autor: usuario.nome,
-    confirmacoes: 0
+    confirmacoes: 0,
+    alertaFoiEmbora: 0
   };
 
   checkins.push(novo);
-  console.log(checkins);
+  //console.log(checkins);
 
   // Pontuação
-  let ganhos = 10;
+  let ganhos = 2;
   if (fotoBase64) {
     ganhos += 5;
     usuario.fotos++;
@@ -506,6 +556,7 @@ function enviarCheckin(evento) {
 function gerarExemplos(centro) {
   checkins = EXEMPLOS.map((e, i) => ({
     id: Date.now() + i,
+    idUsuario: Math.floor(1000000000 + Math.random() * 9000000000),
     categoria: e.categoria,
     gravidade: e.gravidade,
     descricao: e.descricao,
@@ -515,7 +566,8 @@ function gerarExemplos(centro) {
     lng: centro.lng + e.dLng,
     data: new Date(Date.now() - (i + 1) * 3600000).toISOString(),
     autor: e.autor,
-    confirmacoes: Math.floor(Math.random() * 6)
+    confirmacoes: Math.floor(Math.random() * 6),
+    alertaFoiEmbora: Math.floor(Math.random() * 2)
   }));
   salvarDados();
 }
@@ -581,6 +633,9 @@ function registrarEventos() {
 
   document.getElementById('listaCheckins').addEventListener('click', e => {
     const botaoConfirmar = e.target.closest('.btn-confirmar');
+    const botaoAlertaFoiEmbora = e.target.closest('.btn-alertaFoiEmbora');
+    const botaoOpcoes = e.target.closest('.btn-opcoes');
+
     if (botaoConfirmar) {
       console.log(checkinsConfirmados, Number(botaoConfirmar.dataset.id));
       if (checkinsConfirmados.includes(Number(botaoConfirmar.dataset.id))) {
@@ -603,7 +658,24 @@ function registrarEventos() {
         checkinsConfirmados.push(Number(botaoConfirmar.dataset.id));
       }
     }
-    // BOTAO APAGAR VERIFICAR SE AUTOR == USUARIO.NOME 
+    
+    if (botaoAlertaFoiEmbora) {
+      if (checkinsGone.includes(Number(botaoAlertaFoiEmbora.dataset.id))) {
+        checkinIsGone(Number(botaoAlertaFoiEmbora.dataset.id), false);
+        checkinsGone = checkinsGone.filter(item => item !== Number(botaoAlertaFoiEmbora.dataset.id));
+      } else {
+        checkinIsGone(Number(botaoAlertaFoiEmbora.dataset.id), true);
+        checkinsGone.push(Number(botaoAlertaFoiEmbora.dataset.id));
+      }
+    }
+
+    if (botaoOpcoes) {
+      const id = botaoOpcoes.dataset.id;
+      const menu = botaoOpcoes.parentElement.querySelector('.menu-opcoes');
+
+      menu.classList.toggle('menu-aberto');
+  }
+    
   });
 
   document.getElementById('nomeUsuario').addEventListener('change', e => {

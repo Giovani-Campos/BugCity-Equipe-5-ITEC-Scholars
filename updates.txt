@@ -1,0 +1,84 @@
+PROBLEMA (resolvido durante o terceiro encontro): Um check-in feito onde já havia sido feito outro check-in substituia o check-in antigo
+
+ERRO: a interface exibia apenas um check-in por coordenada, fazendo com que check-ins mais recentes sempre sobrepusessem check-ins antigos
+
+CORREÇÃO: Adicionei 'grupos = {}' na função renderMapa() e adicionei uma margem de erro nas coordenadas
+
+- Assim, check-ins feitos na mesma coordenada ou em coordenadas próximas são agrupados em um único grupo
+- Esse grupo fica visível no mapa em forma de um número que indica quantos check-ins pertencem ao grupo
+- Ao clicar no ícone, uma view expande-se, exibindo todos os check-ins do grupo ordenados do mais recente para mais antigo
+- Formatei essa view adequadamente para que todos os check-ins fiquem legíveis e para que as imagens não quebrem a formatação
+
+
+--------------------------------------------------------------------------------------------------------------------------------
+
+
+PROBLEMA: Contagem de XP não chegava a 500 pontos, e o usuário nunca atingia o nível 'sudo Prefeito'
+
+ERRO: O erro encontrava-se na função atualizarPerfil(), em const proximo = NIVEIS[idx + 1]
+- Quando 'idx' era igual a 4, 'proximo' tentava buscar um item de índice 5 em 'NIVEIS' que não existe, definindo 'proximo' = undefined
+
+- Esse fluxo quebrava a contagem de XP e a definição do nível do usuário
+
+CORREÇÃO: Adicionei um if que verifica se 'proximo' = undefined
+
+- Em caso positivo, significa que o usuário atingiu o nível máximo, portanto a barra de nível é 100% preenchida e o texto abaixo
+dela é definido como 'Você atingiu o nível máximo!'
+
+- Em caso negativo, significa que o usuário ainda não atingiu o nível máximo, portanto o fluxo original é mantido
+
+
+--------------------------------------------------------------------------------------------------------------------------------
+
+
+PROBLEMA: Era possível confirmar um check-in quantas vezes quisesse, o que originava um problema na gamificação - em que é possível
+obter XP de maneira rápida e errada confirmado diversas vezes o mesmo check-in - e ,consequentemente, um problema moral, pois um
+usuário mal intencionado poderia adicionar múltiplas confirmações em um check-in que já foi resolvido ou não está mais lá
+
+ERRO: A função confirmarCheckin() era chamada toda vez que o usuário clicava em document.getElementById('listaCheckins') sem fazer qualquer
+verificação de se o usuário já havia confirmado o check-in anteriormente, viabilizando o PROBLEMA
+
+CORREÇÃO: - Criei checkinsConfirmados = [], que salva permanentemente um check-in confirmado, assim o usuário receberá XP da confirmação uma única vez
+          - Criei checkinDesconfirmados = [], que armazena check-ins que foram desconfirmados, assim a interface responde corretamente à ação do usuário
+          - Adicionei 2 novos parâmetros e 2 novos 'if' na função confirmarCheckin()
+          - O evento de click em document.getElementById('listaCheckins') agora realiza uma verificação com 'checkinsConfirmados' e 'checkinsDesconfirmados'
+
+Desse modo, as verificações ao clicar em document.getElementById('listaCheckins') e as verificações dentro da função 'confirmarCheckin'
+atuam juntas. O usuário recebe XP apenas na primeira confirmação de um check-in e consegue desconfirmar e confirmar um check-in múltiplas
+vezes
+
+
+--------------------------------------------------------------------------------------------------------------------------------
+
+
+PROBLEMA: Não há qualquer forma de marcar que um check-in já não está mais naquele lugar
+
+SOLUÇÃO:- Adicionei um botão ao lado do botão de confirmação na tela 'Lista', cujo emoji é ❌
+        - Essa opção deve ser marcada pelo usuário quando o alerta já não estiver mais presente naquele local
+        - Assim como fiz para o botão de confirmação, é possível desmarcar essa opção
+        - Dessa forma, a comunidade poderá indicar uns aos outros a confiabilidade das informações
+
+SE ❌ >= 2, o checkin fica com fundo avermelhado, com uma mensagem aparecendo no canto inferior
+ - Para isso, coloquei um dois 'if' dentro de ' lista.innerHTML' e, no CSS, adicionei 'flex-wrap: wrap;' no '.item'
+
+
+--------------------------------------------------------------------------------------------------------------------------------
+
+
+PROBLEMA: Na tela 'Lista', os check-ins apareciam do mais velho para mais recente
+SOLUÇÃO: Em renderLista(), modifiquei 'const proximos' para ser igual a 'checkins' ao contrário, assim os mais recentes ficam no topo
+
+
+--------------------------------------------------------------------------------------------------------------------------------
+
+PROBLEMA: Não é possível editar ou excluir um checkin de sua autoria
+
+SOLUÇÃO:- Classe usuário tem um novo parâmetro 'id', um número aleatório de 10 algarismos
+        - Parâmetro idUsuario adicionado a todos os checkins
+        - Quando um checkin.idUsuario = usuario.id, o usuário poderá editar ou apagar esse checkin, pois ele pertence ao usuário
+
+        - **IMPORTANTE: em um sistema real, online e com diversos usuário, cada usuário teria que ter um id atruibuído de forma mais avançada. Aqui apenas usei 1234567890
+        e Math.random pois é um sistema offline
+
+        
+

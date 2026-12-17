@@ -300,11 +300,27 @@ function renderLista() {
           <small>${c.distancia.toFixed(2)} km · ${c.data} · ${c.autor}</small>
           ${c.foto ? `<img src="${c.foto}" class="item-foto">` : ''}
         </div>
-        <button class="btn-confirmar" data-id="${c.id}">👍 ${c.confirmacoes}</button>
-        <button class="btn-alertaFoiEmbora" data-id="${c.id}">❌ ${c.alertaFoiEmbora}</button>
+        <button 
+    class="btn-confirmar" 
+    data-id="${c.id}"
+    style="background-color: ${
+        checkinsConfirmados.includes(c.id) && 
+        !checkinsDesconfirmados.includes(c.id)
+            ? '#a3d9a5'
+            : '#eaf4ea'
+    }"
+>
+    👍 ${c.confirmacoes}
+</button>
+        <button class="btn-alertaFoiEmbora" data-id="${c.id}"
+        style="background-color: ${
+        checkinsGone.includes(c.id)
+            ? '#ff464681'
+            : '#f5eded'
+    }">❌ ${c.alertaFoiEmbora}</button>
         
          ${c.idUsuario === usuario.id ? `
-        <div class="acoes-checkin">
+        <div class="acoes-checkin ${c.alertaFoiEmbora >= 2 ? 'acoes-com-aviso' : ''}">
             <button class="btn-opcoes" data-id="${c.id}">⋯</button>
             <div class="menu-opcoes">
                 <button class="btn-editar" data-id="${c.id}">✏️ Editar</button>
@@ -316,6 +332,8 @@ function renderLista() {
         ${c.alertaFoiEmbora >= 2 ? `<p class="aviso-alerta">⚠️ Muitos usuários indicaram que este alerta não existe mais.</p>` : ''}
       </li>`;
   }).join('');
+  //console.log('checkindConfirmados = ' + checkinsConfirmados)
+  //console.log('checkindDesconfirmados = ' + checkinsDesconfirmados)
 }
 
 function confirmarCheckin(id, desconfirmar = false, xp = true) {
@@ -329,6 +347,9 @@ function confirmarCheckin(id, desconfirmar = false, xp = true) {
   } else {
     c.confirmacoes++;
     usuario.confirmacoes++;
+
+    checkinsDesconfirmados = checkinsDesconfirmados.filter(item => item !== id);
+
     if (xp === true) {
       usuario.pontos += 2;
       mostrarToast('Bug confirmado! +2 XP');
@@ -376,7 +397,8 @@ function checkinIsGone(id, isGone = true){
 function apagarCheckin(id){
   const c = checkins.find(item => item.id === id);
   if (!c) return;
-  checkins = checkins.filter(item => item.id !== id);
+  checkins = checkins.filter(item =>( item.id !== id));
+  mostrarToast("Check-in apagado!")
   verificarConquistas();
   salvarDados();
   renderLista();
@@ -653,7 +675,7 @@ function registrarEventos() {
 
 
     if (botaoConfirmar) {
-      console.log(checkinsConfirmados, Number(botaoConfirmar.dataset.id));
+      //console.log(checkinsConfirmados, Number(botaoConfirmar.dataset.id));
       if (checkinsConfirmados.includes(Number(botaoConfirmar.dataset.id))) {
         if (!checkinsDesconfirmados.includes(Number(botaoConfirmar.dataset.id))) {
           // Usuário removendo a confirmação
@@ -670,18 +692,18 @@ function registrarEventos() {
         }
       } else {
         // Usuário confirmando pela primeira vez
-        confirmarCheckin(Number(botaoConfirmar.dataset.id), false, true);
         checkinsConfirmados.push(Number(botaoConfirmar.dataset.id));
+        confirmarCheckin(Number(botaoConfirmar.dataset.id), false, true);
       }
     }
     
     if (botaoAlertaFoiEmbora) {
       if (checkinsGone.includes(Number(botaoAlertaFoiEmbora.dataset.id))) {
-        checkinIsGone(Number(botaoAlertaFoiEmbora.dataset.id), false);
         checkinsGone = checkinsGone.filter(item => item !== Number(botaoAlertaFoiEmbora.dataset.id));
+        checkinIsGone(Number(botaoAlertaFoiEmbora.dataset.id), false);
       } else {
-        checkinIsGone(Number(botaoAlertaFoiEmbora.dataset.id), true);
         checkinsGone.push(Number(botaoAlertaFoiEmbora.dataset.id));
+        checkinIsGone(Number(botaoAlertaFoiEmbora.dataset.id), true);
       }
     }
 

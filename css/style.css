@@ -221,6 +221,10 @@ main { flex: 1; position: relative; overflow: hidden; }
     right: 12px;
 }
 
+.acoes-checkin.acoes-com-aviso {
+    bottom: 75px;
+}
+
 .menu-opcoes {
     display: flex;
     flex-direction: row;

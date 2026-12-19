@@ -647,6 +647,7 @@ function abrirModalEdicao(checkin) {
 
   const campoFoto = document.getElementById('campoFotoEdicao');
   const previewFoto = document.getElementById('previewFotoEdicao');
+  const btnRemoverFoto = document.getElementById('btnRemoverFotoEdicao');
 
   campoFoto.value = '';
 
@@ -656,9 +657,12 @@ function abrirModalEdicao(checkin) {
       : `data:image/jpeg;base64,${checkin.foto}`;
 
     previewFoto.hidden = false;
+    btnRemoverFoto.hidden = false;
+
   } else {
     previewFoto.removeAttribute('src');
     previewFoto.hidden = true;
+    btnRemoverFoto.hidden = true;
   }
 
   // 6. Abre o modal
@@ -691,6 +695,8 @@ document.getElementById('formEditarCheckin').addEventListener('submit', async fu
 
   if (arquivoFoto) {
     foto = await comprimirImagem(arquivoFoto);
+  } else if (document.getElementById('previewFotoEdicao').hidden) {
+    foto = null;
   }
 
 
@@ -744,6 +750,19 @@ document.getElementById('formEditarCheckin').addEventListener('submit', async fu
   mostrarToast("Check-in editado!")
   //salvarDados();
   renderMapa();
+});
+
+document.getElementById('btnRemoverFotoEdicao').addEventListener('click', () => {
+  const preview = document.getElementById('previewFotoEdicao');
+  const campoFoto = document.getElementById('campoFotoEdicao');
+  const btnRemover = document.getElementById('btnRemoverFotoEdicao');
+
+  preview.removeAttribute('src');
+  preview.hidden = true;
+
+  campoFoto.value = '';
+
+  btnRemover.hidden = true;
 });
 
 function fecharModal() {
@@ -909,17 +928,20 @@ function registrarEventos() {
   document.getElementById('formCheckin').addEventListener('submit', enviarCheckin);
   document.getElementById('campoFoto').addEventListener('change', lerFoto);
 
-  document.getElementById('campoFotoEdicao').addEventListener('change', function () {
+  document.getElementById('campoFotoEdicao').addEventListener('change', function() {
     const arquivo = this.files[0];
+
     const preview = document.getElementById('previewFotoEdicao');
+    const btnRemover = document.getElementById('btnRemoverFotoEdicao');
 
     if (!arquivo) return;
 
     const leitor = new FileReader();
 
-    leitor.onload = function (e) {
+    leitor.onload = function(e) {
       preview.src = e.target.result;
       preview.hidden = false;
+      btnRemover.hidden = false;
     };
 
     leitor.readAsDataURL(arquivo);
@@ -1090,7 +1112,7 @@ async function iniciar() {
 
   if (usuario.foto) {
     document.getElementById('fotoPerfil').src = usuario.foto;
-}
+  }
 }
 
 document.addEventListener('DOMContentLoaded', iniciar);

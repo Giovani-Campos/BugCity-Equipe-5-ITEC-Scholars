@@ -167,7 +167,64 @@
     </div>
   </div>
 
- 
+  <!-- ===== Modal de editar check-in ===== -->
+  <div class="modal" id="modalEditarCheckin">
+  <div class="modal-conteudo">
+    <div class="modal-topo">
+      <h2>Editar check-in</h2>
+      <button class="fechar" id="btnFecharModalEdicao">✕</button>
+    </div>
+
+    <form id="formEditarCheckin">
+      <label>O que você encontrou?</label>
+      <select id="campoCategoriaEdicao" disabled></select>
+
+      <!-- Campo extra das medições -->
+      <div id="areaMedicaoEdicao"></div>
+
+      <label>Gravidade</label>
+      <div class="gravidade">
+        <label>
+          <input type="radio" name="gravidadeEdicao" value="1">
+          Baixa
+        </label>
+        <label>
+          <input type="radio" name="gravidadeEdicao" value="2">
+          Média
+        </label>
+        <label>
+          <input type="radio" name="gravidadeEdicao" value="3">
+          Alta
+        </label>
+      </div>
+
+      <label>Descrição</label>
+      <textarea
+        id="campoDescricaoEdicao"
+        rows="3"
+        placeholder="Ex.: bueiro entupido com garrafas na esquina da escola">
+      </textarea>
+
+      <label>Foto</label>
+      <input
+        type="file"
+        id="campoFotoEdicao"
+        accept="image/*"
+        capture="environment"
+      >
+
+      <img
+        id="previewFotoEdicao"
+        class="preview-foto"
+        hidden
+      >
+
+      <button type="submit" class="btn-principal">
+        Salvar alterações ✏️
+      </button>
+    </form>
+  </div>
+</div>
 
   <!-- ===== Navegação inferior ===== -->
   <nav class="nav-inferior">

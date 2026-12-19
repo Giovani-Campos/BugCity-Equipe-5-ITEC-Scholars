@@ -281,6 +281,47 @@ function atualizarCampoMedicao() {
   }
 }
 
+
+function atualizarCampoMedicaoEdicao() {
+  const cat = buscarCategoria(
+    document.getElementById('campoCategoriaEdicao').value
+  );
+
+  const area = document.getElementById('areaMedicaoEdicao');
+
+  area.innerHTML = '';
+
+  if (!cat || !cat.medicao) {
+    return;
+  }
+
+  const label = document.createElement('label');
+  label.textContent = cat.medicao.rotulo;
+
+  area.appendChild(label);
+
+  if (cat.medicao.tipo === 'numero') {
+    const input = document.createElement('input');
+
+    input.type = 'number';
+    input.id = 'campoValorEdicao';
+    input.placeholder = 'Ex.: 34';
+
+    area.appendChild(input);
+
+  } else {
+    const select = document.createElement('select');
+
+    select.id = 'campoValorEdicao';
+
+    cat.medicao.opcoes.forEach(opcao => {
+      select.add(new Option(opcao, opcao));
+    });
+
+    area.appendChild(select);
+  }
+}
+
 function renderLista() {
   const lista = document.getElementById('listaCheckins');
   const filtro = document.getElementById('filtroCategoria').value;
@@ -337,8 +378,8 @@ function renderLista() {
         <div class="acoes-checkin ${c.alertaFoiEmbora >= 2 ? 'acoes-com-aviso' : ''}">
             <button class="btn-opcoes" data-id="${c.id}">⋯</button>
             <div class="menu-opcoes">
-                <button class="btn-editar" data-id="${c.id}">✏️ Editar</button>
-                <button class="btn-apagar" data-id="${c.id}">🗑️ Apagar</button>
+                <button class="btn-editar" data-id="${c.id}">✏️</button>
+                <button class="btn-apagar" data-id="${c.id}">🗑️</button>
             </div>
         </div>
     ` : ''}
@@ -412,12 +453,7 @@ function editarCheckin(id) {
   const c = checkins.find(item => item.id === id);
   if (!c) return;
 
-
-
-  mostrarToast("Check-in editado!")
-  salvarDados();
-  renderLista();
-  renderMapa();
+  abrirModalEdicao(c);
 }
 
 function apagarCheckin(id){
@@ -565,6 +601,155 @@ function abrirModal() {
     : 'Usando sua localização atual';
 }
 
+let checkinEmEdicao = null;
+
+function abrirModalEdicao(checkin) {
+  checkinEmEdicao = checkin;
+
+  const campoCategoria = document.getElementById('campoCategoriaEdicao');
+
+  campoCategoria.innerHTML = '';
+
+  const categoria = CATEGORIAS.find(c => c.id === checkin.categoria);
+
+  campoCategoria.add(
+    new Option(
+      `${categoria.emoji} ${categoria.nome}`,
+      checkin.categoria
+    )
+  );
+
+  campoCategoria.value = checkin.categoria;
+
+  atualizarCampoMedicaoEdicao();
+
+  const campoValor = document.getElementById('campoValorEdicao');
+
+  if (campoValor) {
+    campoValor.value = checkin.valor ?? '';
+  }
+
+  const gravidade = checkin.gravidade ?? 2;
+
+  const radioGravidade = document.querySelector(
+    `#modalEditarCheckin input[name="gravidadeEdicao"][value="${gravidade}"]`
+  );
+
+  if (radioGravidade) {
+    radioGravidade.checked = true;
+  } else {
+    document.querySelector(
+      '#modalEditarCheckin input[name="gravidadeEdicao"][value="2"]'
+    ).checked = true;
+  }
+
+  document.getElementById('campoDescricaoEdicao').value =
+    checkin.descricao ?? '';
+
+  const campoFoto = document.getElementById('campoFotoEdicao');
+  const previewFoto = document.getElementById('previewFotoEdicao');
+
+  campoFoto.value = '';
+
+  if (checkin.foto) {
+    previewFoto.src = checkin.foto.startsWith('data:')
+      ? checkin.foto
+      : `data:image/jpeg;base64,${checkin.foto}`;
+
+    previewFoto.hidden = false;
+  } else {
+    previewFoto.removeAttribute('src');
+    previewFoto.hidden = true;
+  }
+
+  // 6. Abre o modal
+  document.getElementById('modalEditarCheckin').style.display = 'flex';
+}
+
+document.getElementById('formEditarCheckin').addEventListener('submit', async function(e) {
+  e.preventDefault();
+
+  if (!checkinEmEdicao) return;
+
+  // 1. Atualiza gravidade
+  const gravidade = document.querySelector(
+    'input[name="gravidadeEdicao"]:checked'
+  ).value;
+
+  // 2. Atualiza descrição
+  const descricao = document.getElementById('campoDescricaoEdicao').value.trim();
+
+  // 3. Atualiza medição
+  const campoValor = document.getElementById('campoValorEdicao');
+
+  const valor = campoValor ? campoValor.value : null;
+
+  // 4. Atualiza foto, caso uma nova tenha sido selecionada
+  const campoFoto = document.getElementById('campoFotoEdicao');
+  const arquivoFoto = campoFoto.files[0];
+
+  let foto = null;
+
+  if (arquivoFoto) {
+    foto = await comprimirImagem(arquivoFoto);
+  }
+
+  if (arquivoFoto) {
+  foto = await comprimirImagem(arquivoFoto);
+}
+
+  // 5. Atualiza o objeto original
+  // Atualiza o objeto original
+  Object.assign(checkinEmEdicao, {
+    gravidade: Number(gravidade),
+    descricao: descricao,
+    valor: valor,
+    foto: foto
+  });
+
+  // Atualiza os arrays, caso sejam cópias independentes
+  function atualizarArray(array) {
+    const index = array.findIndex(c => c.id === checkinEmEdicao.id);
+
+    if (index !== -1) {
+      array[index] = checkinEmEdicao;
+    }
+  }
+
+  atualizarArray(checkins);
+  atualizarArray(checkinsAutorais);
+
+  console.log('Checkins:', checkins.length);
+  console.log('Checkins autorais:', checkinsAutorais.length);
+
+  console.log(
+    'Tamanho checkins:',
+    (JSON.stringify(checkins).length / 1024).toFixed(2),
+    'KB'
+  );
+
+  console.log(
+    'Tamanho autorais:',
+    (JSON.stringify(checkinsAutorais).length / 1024).toFixed(2),
+    'KB'
+  );
+
+  // Salva
+  salvarDados();
+
+  // 6. Atualiza a interface
+  renderLista(); // Substitua pelo nome da sua função de renderização
+
+  // 7. Fecha o modal
+  document.getElementById('modalEditarCheckin').style.display = 'none';
+
+  checkinEmEdicao = null;
+
+  mostrarToast("Check-in editado!")
+  //salvarDados();
+  renderMapa();
+});
+
 function fecharModal() {
   document.getElementById('modalCheckin').classList.remove('aberto');
 }
@@ -582,15 +767,28 @@ function lerFoto(evento) {
   leitor.readAsDataURL(arquivo);
 }
 
-function enviarCheckin(evento) {
+async function enviarCheckin(evento) {
   evento.preventDefault();
 
   const categoria = document.getElementById('campoCategoria').value;
-  const gravidade = Number(document.querySelector('input[name="gravidade"]:checked').value);
+  const gravidade = Number(
+    document.querySelector('input[name="gravidade"]:checked').value
+  );
   const descricao = document.getElementById('campoDescricao').value;
+
   const campoValor = document.getElementById('campoValor');
   const valor = campoValor ? campoValor.value : null;
+
   const p = posicaoUsada();
+
+  // Comprime a foto, caso tenha sido selecionada
+  const arquivoFoto = document.getElementById('campoFoto').files[0];
+
+  let foto = null;
+
+  if (arquivoFoto) {
+    foto = await comprimirImagem(arquivoFoto);
+  }
 
   const novo = {
     id: Date.now(),
@@ -599,7 +797,7 @@ function enviarCheckin(evento) {
     gravidade,
     descricao,
     valor,
-    foto: fotoBase64,
+    foto,
     lat: p.lat,
     lng: p.lng,
     data: new Date().toISOString(),
@@ -609,21 +807,24 @@ function enviarCheckin(evento) {
   };
 
   checkins.push(novo);
+
   if (novo.idUsuario === 1234567890) {
     checkinsAutorais.push(novo);
   }
 
-  //console.log(checkinsAutorais);
-
   // Pontuação
   let ganhos = 2;
-  if (fotoBase64) {
+
+  if (foto) {
     ganhos += 5;
     usuario.fotos++;
   }
+
   usuario.pontos += ganhos;
   usuario.checkins++;
-  usuario.porCategoria[categoria] = (usuario.porCategoria[categoria] || 0) + 1;
+
+  usuario.porCategoria[categoria] =
+    (usuario.porCategoria[categoria] || 0) + 1;
 
   verificarConquistas();
   salvarDados();
@@ -631,13 +832,14 @@ function enviarCheckin(evento) {
   // Limpa o formulário
   document.getElementById('formCheckin').reset();
   document.getElementById('previewFoto').hidden = true;
-  fotoBase64 = null;
+
   atualizarCampoMedicao();
 
   fecharModal();
   renderMapa();
   renderLista();
   atualizarPerfil();
+
   mostrarToast(`Check-in enviado! +${ganhos} XP`);
 }
 
@@ -710,6 +912,27 @@ function registrarEventos() {
   document.getElementById('btnFecharModal').addEventListener('click', fecharModal);
   document.getElementById('formCheckin').addEventListener('submit', enviarCheckin);
   document.getElementById('campoFoto').addEventListener('change', lerFoto);
+
+  document.getElementById('campoFotoEdicao').addEventListener('change', function () {
+    const arquivo = this.files[0];
+    const preview = document.getElementById('previewFotoEdicao');
+
+    if (!arquivo) return;
+
+    const leitor = new FileReader();
+
+    leitor.onload = function (e) {
+      preview.src = e.target.result;
+      preview.hidden = false;
+    };
+
+    leitor.readAsDataURL(arquivo);
+  });
+
+  document.getElementById('btnFecharModalEdicao').addEventListener('click', () => {
+  document.getElementById('modalEditarCheckin').style.display = 'none';
+});
+
   document.getElementById('filtroCategoria').addEventListener('change', renderLista);
   document.getElementById('campoCategoria').addEventListener('change', atualizarCampoMedicao);
 
@@ -796,7 +1019,55 @@ function registrarEventos() {
   });
 }
 
-/* ---------- Início ---------- */
+
+/* ---------- Necessária para salvar os dados das imagens ao atualizar a página ---------- */
+function comprimirImagem(arquivo, qualidade = 0.7) {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+
+    leitor.onload = e => {
+      const imagem = new Image();
+
+      imagem.onload = () => {
+        const canvas = document.createElement('canvas');
+
+        const maxDimensao = 1000;
+
+        const proporcao = Math.min(
+          maxDimensao / imagem.width,
+          maxDimensao / imagem.height,
+          1
+        );
+
+        canvas.width = Math.round(imagem.width * proporcao);
+        canvas.height = Math.round(imagem.height * proporcao);
+
+        const contexto = canvas.getContext('2d');
+
+        contexto.drawImage(
+          imagem,
+          0,
+          0,
+          canvas.width,
+          canvas.height
+        );
+
+        const imagemComprimida = canvas.toDataURL(
+          'image/jpeg',
+          qualidade
+        );
+
+        resolve(imagemComprimida);
+      };
+
+      imagem.onerror = reject;
+      imagem.src = e.target.result;
+    };
+
+    leitor.onerror = reject;
+    leitor.readAsDataURL(arquivo);
+  });
+}
 
 async function iniciar() {
   carregarDados();

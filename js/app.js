@@ -452,7 +452,6 @@ function checkinIsGone(id, isGone = true){
 function editarCheckin(id) {
   const c = checkins.find(item => item.id === id);
   if (!c) return;
-
   abrirModalEdicao(c);
 }
 
@@ -688,15 +687,12 @@ document.getElementById('formEditarCheckin').addEventListener('submit', async fu
   const campoFoto = document.getElementById('campoFotoEdicao');
   const arquivoFoto = campoFoto.files[0];
 
-  let foto = null;
+  let foto = checkinEmEdicao.foto || null;
 
   if (arquivoFoto) {
     foto = await comprimirImagem(arquivoFoto);
   }
 
-  if (arquivoFoto) {
-  foto = await comprimirImagem(arquivoFoto);
-}
 
   // 5. Atualiza o objeto original
   // Atualiza o objeto original

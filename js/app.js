@@ -9,6 +9,10 @@
 
 const STORAGE_CHECKINS = 'bugcity_checkins';
 const STORAGE_USUARIO = 'bugcity_usuario';
+const STORAGE_CHECKINS_AUTORAIS = 'bugcity_checkins_autorais';
+const STORAGE_CHECKINS_CONFIRMADOS = 'bugcity_checkins_confirmados';
+const STORAGE_CHECKINS_DESCONFIRMADOS = 'bugcity_checkins_desconfirmados';
+const STORAGE_CHECKINS_GONE = 'bugcity_checkins_gone';
 const RAIO_KM = 5;
 const POSICAO_PADRAO = { lat: -15.7939, lng: -47.8828 }; // Brasília
 
@@ -17,6 +21,7 @@ let camadaMarcadores;
 let marcadorUsuario;
 let posicaoAtual = null;
 let checkins = [];
+let checkinsAutorais = [];
 let usuario = null;
 let fotoBase64 = null;
 
@@ -32,6 +37,10 @@ const TEMA_PADRAO = { itec: '#FFFFFF', scholars: '#FFFFFF' };
 
 function carregarDados() {
   checkins = JSON.parse(localStorage.getItem(STORAGE_CHECKINS)) || [];
+  checkinsAutorais = JSON.parse(localStorage.getItem(STORAGE_CHECKINS_AUTORAIS)) || [];
+  checkinsConfirmados = JSON.parse(localStorage.getItem(STORAGE_CHECKINS_CONFIRMADOS)) || [];
+  checkinsDesconfirmados = JSON.parse(localStorage.getItem(STORAGE_CHECKINS_DESCONFIRMADOS)) || [];
+  checkinsGone = JSON.parse(localStorage.getItem(STORAGE_CHECKINS_GONE)) || [];
   usuario = JSON.parse(localStorage.getItem(STORAGE_USUARIO)) || {
     id: 1234567890,
     nome: 'Sensor anônimo',
@@ -43,11 +52,16 @@ function carregarDados() {
     porCategoria: {},
     conquistas: []
   };
+  //console.log(checkinsAutorais);
 }
 
 function salvarDados() {
   try {
     localStorage.setItem(STORAGE_CHECKINS, JSON.stringify(checkins));
+    localStorage.setItem(STORAGE_CHECKINS_AUTORAIS, JSON.stringify(checkinsAutorais));
+    localStorage.setItem(STORAGE_CHECKINS_CONFIRMADOS, JSON.stringify(checkinsConfirmados));
+    localStorage.setItem(STORAGE_CHECKINS_DESCONFIRMADOS, JSON.stringify(checkinsDesconfirmados));
+    localStorage.setItem(STORAGE_CHECKINS_GONE, JSON.stringify(checkinsGone));
     localStorage.setItem(STORAGE_USUARIO, JSON.stringify(usuario));
   } catch (erro) {
     console.log('Erro ao salvar', erro);
@@ -394,6 +408,18 @@ function checkinIsGone(id, isGone = true){
   atualizarPerfil();
 }
 
+function editarCheckin(id) {
+  const c = checkins.find(item => item.id === id);
+  if (!c) return;
+
+
+
+  mostrarToast("Check-in editado!")
+  salvarDados();
+  renderLista();
+  renderMapa();
+}
+
 function apagarCheckin(id){
   const c = checkins.find(item => item.id === id);
   if (!c) return;
@@ -583,7 +609,11 @@ function enviarCheckin(evento) {
   };
 
   checkins.push(novo);
-  //console.log(checkins);
+  if (novo.idUsuario === 1234567890) {
+    checkinsAutorais.push(novo);
+  }
+
+  //console.log(checkinsAutorais);
 
   // Pontuação
   let ganhos = 2;
@@ -610,6 +640,10 @@ function enviarCheckin(evento) {
   atualizarPerfil();
   mostrarToast(`Check-in enviado! +${ganhos} XP`);
 }
+
+/* ---------- Editar Checkins ---------- */
+
+
 
 /* ---------- Exemplos iniciais ---------- */
 
@@ -740,7 +774,7 @@ function registrarEventos() {
   }
 
   if (botaoEditar) {
-
+    editarCheckin(Number(botaoEditar.dataset.id))
   }
 
    if (botaoApagar) {
@@ -752,6 +786,13 @@ function registrarEventos() {
   document.getElementById('nomeUsuario').addEventListener('change', e => {
     usuario.nome = e.target.value;
     salvarDados();
+    //console.log("Mudou o nome para: " + usuario.nome);
+    for (const checkin of checkinsAutorais) {
+      //console.log(checkin.autor);
+      checkin.autor = usuario.nome;
+    }
+    renderMapa();
+    renderLista();
   });
 }
 

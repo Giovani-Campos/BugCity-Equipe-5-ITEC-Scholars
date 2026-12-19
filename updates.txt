@@ -95,4 +95,14 @@ PERSONALIZAÇÃO DE FOTO DE PERFIL ADICIONADA
 --------------------------------------------------------------------------------------------------------------------------------
 
 
-PROBLEMA:
+PROBLEMA: ao atualizar o nome de usuário, os checkins antigos do usuário apresentam como autor o nome de usuário antigo
+SOLUÇÃO: criei 'checkinsAutorais = []' para armazenar os checkins do usuário. Quando o usuário atualizar o nome de perfil, percorrer essa lista e atualizar o autor
+
+- em enviarCheckin(), criei uma condição que verifica se o id do usuário que criou o checkin é '1234567890' (que é o id que eu criei) para adiconar o checkin em checkinsAutorais()
+- em um sistema online e em que não fossem criados os 'checkins de exemplo' não seria necessário fazer isso, visto que toda vez que a função enviarCheckin() fosse chamada isso seria feito pelo próprio usuário
+
+
+--------------------------------------------------------------------------------------------------------------------------------
+
+PROBLEMA: persistência dos arrays novos
+SOLUÇÃO: lendo o código entendi como salvar no STORAGE esses dados, replicando para todos os arrays que criei

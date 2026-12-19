@@ -249,8 +249,8 @@ main { flex: 1; position: relative; overflow: hidden; }
 
 .menu-opcoes button {
     border: none;
-    border-radius: 15px;
-    padding: 5px 8px;
+    border-radius: 6px;
+    padding: 5px 9px;
     cursor: pointer;
     white-space: nowrap;
     font-size: .75rem;
@@ -265,23 +265,8 @@ main { flex: 1; position: relative; overflow: hidden; }
 
 .btn-apagar {
     color: #000;
-    background-color: rgba(220, 60, 60, 0.8) !important;
+    background-color: rgba(220, 60, 60, 0.50) !important;
     
-}
-.btn-remover-foto {
-  display: block;
-  margin-top: 8px;
-  padding: 8px 12px;
-  border: none;
-  border-radius: 8px;
-  background: #fee2e2;
-  color: #b91c1c;
-  cursor: pointer;
-  font-size: 14px;
-}
-
-.btn-remover-foto:hover {
-  background: #fecaca;
 }
 .vazio { text-align: center; color: var(--texto-claro); padding: 40px 0; }
 

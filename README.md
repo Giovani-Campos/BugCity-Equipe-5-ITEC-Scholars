@@ -61,12 +61,53 @@ Todas as telas estão em [`docs/telas/`](docs/telas/).
 - ➕ Novo check-in com categoria, gravidade, descrição e **foto**
 - 📏 Check-ins de **medição** (você vira um sensor de verdade)
 - ✅ Check-ins **positivos**, que melhoram o bairro
-- 📋 Lista de problemas ordenada por distância, com filtro por categoria
-- 👍 Confirmar problemas reportados por outras pessoas
+- 📋 Lista de problemas ordenada por distância, com filtro por categoria e três visões: perto de mim (até 5 km), bairro (com busca) e cidade
+- 🔎 **Verificação pela vizinhança:** quem está a até 50 m vota se o problema está lá
+- ⭐ **Reputação:** quem acerta ganha XP e passa a pesar mais nas decisões
+- 🛡️ Área do moderador (conta de demonstração)
 - 📊 Painel "SimCity" com a saúde do bairro
 - 🏆 XP, níveis e conquistas
 - 🎨 Cores da logo ajustáveis (Perfil → Cores da logo, ou variáveis CSS)
 - 💾 Dados salvos no navegador (`localStorage`)
+
+## 🔎 Como funciona a verificação
+
+1. Todo relato novo entra **em avaliação** e ainda não paga XP.
+2. Quem passa a até 50 m responde: *Vi aqui*, *Não está aqui* ou *Não reparei*. O voto pesa conforme a reputação de quem vota.
+3. Com maioria clara (nota de 0,65), o relato fica **ativo** ou é excluído como falso. Quem acertou ganha XP e reputação; quem errou perde reputação.
+4. Num relato ativo, o primeiro *Não está aqui* abre uma janela de votação. No fim dela, o relato vira **resolvido** ou continua ativo.
+5. Sem reconfirmação, o relato **expira**.
+
+| Duração | Janela de decisão | Expira em | Resolvido fica no mapa |
+|---|---|---|---|
+| curta (alagamento, fumaça...) | 4 h | 1 dia | 1 dia |
+| media (lixo, vazamento...) | 24 h | 7 dias | 3 dias |
+| longa (trinca, rua sem árvores...) | 7 dias | 30 dias | 7 dias |
+
+Cada voto na avaliação reinicia a janela, para os relatos não sumirem em bairros com poucos usuários. Só relatos ativos contam no HP do bairro. As medições ficam fora da votação.
+
+No mapa, cada relato mostra o selo **em avaliação**, **confirmado** ou **resolvido**. Os resolvidos continuam visíveis por um tempo, com o ícone apagado, e depois ficam só na lista, em "Encerrados". Se o problema voltar, é preciso fazer um novo relato no local. Os expirados saem do mapa na hora.
+
+**O que é simulado:** o botão 🧪 do mapa simula votos, posição e passagem do tempo (`js/simulacao.js`). Sem servidor, cada aparelho só vê os próprios dados. Em produção, os votos e o acesso de moderador precisam ficar no servidor.
+
+### Testes
+
+```bash
+node testes/verificacao.test.js
+node testes/gestao.test.js
+node testes/comunicados.test.js
+node testes/lugares.test.js
+```
+
+## 🏛️ App dos gestores
+
+Na página `gestores.html`, os gestores públicos cuidam dos relatos da **própria região**. Ela tem três partes:
+
+- **Relatos:** a lista do que está ativo, com o mapa ao lado. Em cada relato, dá para marcar como concluído ou avisar os moradores. A aba "Concluídos" começa com os últimos 30 dias.
+- **Casos:** para problemas que precisam de várias áreas, com responsável, plano, prazo e conversa própria.
+- **Conversas:** um canal para todas as áreas da região e um só para cada área.
+
+Abra o app do cidadão uma vez antes, para existirem relatos. **É uma demonstração:** os gestores são fictícios, não há login e as mensagens só circulam entre janelas do mesmo navegador. A proposta completa está em [`docs/app-gestores-proposta.md`](docs/app-gestores-proposta.md).
 
 ## 🚀 Como rodar
 
@@ -91,12 +132,25 @@ Ou use a extensão **Live Server** do VS Code.
 
 ```
 ├── index.html          # Estrutura das telas
+├── gestores.html       # App dos gestores
 ├── manifest.json       # Configuração de app instalável (PWA)
 ├── css/
-│   └── style.css       # Estilos (mobile first)
+│   ├── style.css       # Estilos (mobile first)
+│   └── gestores.css    # Estilos do app dos gestores
 ├── js/
 │   ├── dados.js        # Indicadores, grupos, categorias, níveis, conquistas e exemplos
-│   └── app.js          # Lógica: mapa, GPS, check-ins, pontuação
+│   ├── verificacao.js  # Regras de votação e reputação (sem tela)
+│   ├── simulacao.js    # Só para demonstração: votos, posição e relógio simulados
+│   ├── app.js          # Lógica: mapa, GPS, check-ins, pontuação
+│   ├── comunicados.js  # Regras dos avisos dos gestores aos moradores (sem tela)
+│   ├── lugares.js      # Bairro e cidade dos relatos (OpenStreetMap)
+│   ├── gestao.js       # Regras dos casos e das conversas (sem tela)
+│   └── gestores.js     # Telas do app dos gestores
+├── testes/
+│   ├── verificacao.test.js  # Testes das regras (node)
+│   ├── gestao.test.js
+│   ├── comunicados.test.js
+│   └── lugares.test.js
 └── assets/
     ├── bugcity-logo.svg          # Logo BugCity em pixel art (para fundo escuro)
     ├── bugcity-logo-escura.svg   # Logo para fundo claro
@@ -125,7 +179,7 @@ Todas ficam em variáveis CSS no início do `css/style.css`.
 
 ### ➕ Como criar uma categoria ou um indicador
 Tudo fica em `js/dados.js`:
-- **Nova categoria:** acrescente um item em `CATEGORIAS` com `id`, `grupo`, `emoji`, `nome` e `impacto`. Use valores positivos para problemas e negativos para coisas boas.
+- **Nova categoria:** acrescente um item em `CATEGORIAS` com `id`, `grupo`, `emoji`, `nome`, `duracao` (`curta`, `media` ou `longa`) e `impacto`. Use valores positivos para problemas e negativos para coisas boas.
 - **Novo indicador:** acrescente um item em `INDICADORES` e use o `id` dele no `impacto` das categorias. O painel se monta sozinho.
 - **Nova medição:** use `medicao: { tipo: 'numero', rotulo, unidade }` ou `medicao: { tipo: 'opcoes', rotulo, opcoes: [...] }`.
 

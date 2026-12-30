@@ -25,7 +25,7 @@ let checkinsAutorais = [];
 let usuario = null;
 let fotoBase64 = null;
 
-let checkinsConfirmados = [];
+let checkinsAvaliados = [];
 let checkinsDesconfirmados = [];
 
 let checkinsGone = [];
@@ -38,7 +38,7 @@ const TEMA_PADRAO = { itec: '#FFFFFF', scholars: '#FFFFFF' };
 function carregarDados() {
   checkins = JSON.parse(localStorage.getItem(STORAGE_CHECKINS)) || [];
   checkinsAutorais = JSON.parse(localStorage.getItem(STORAGE_CHECKINS_AUTORAIS)) || [];
-  checkinsConfirmados = JSON.parse(localStorage.getItem(STORAGE_CHECKINS_CONFIRMADOS)) || [];
+  checkinsAvaliados = JSON.parse(localStorage.getItem(STORAGE_CHECKINS_CONFIRMADOS)) || [];
   checkinsDesconfirmados = JSON.parse(localStorage.getItem(STORAGE_CHECKINS_DESCONFIRMADOS)) || [];
   checkinsGone = JSON.parse(localStorage.getItem(STORAGE_CHECKINS_GONE)) || [];
   usuario = JSON.parse(localStorage.getItem(STORAGE_USUARIO)) || {
@@ -59,7 +59,7 @@ function salvarDados() {
   try {
     localStorage.setItem(STORAGE_CHECKINS, JSON.stringify(checkins));
     localStorage.setItem(STORAGE_CHECKINS_AUTORAIS, JSON.stringify(checkinsAutorais));
-    localStorage.setItem(STORAGE_CHECKINS_CONFIRMADOS, JSON.stringify(checkinsConfirmados));
+    localStorage.setItem(STORAGE_CHECKINS_CONFIRMADOS, JSON.stringify(checkinsAvaliados));
     localStorage.setItem(STORAGE_CHECKINS_DESCONFIRMADOS, JSON.stringify(checkinsDesconfirmados));
     localStorage.setItem(STORAGE_CHECKINS_GONE, JSON.stringify(checkinsGone));
     localStorage.setItem(STORAGE_USUARIO, JSON.stringify(usuario));
@@ -359,7 +359,7 @@ function renderLista() {
     class="btn-confirmar" 
     data-id="${c.id}"
     style="background-color: ${
-        checkinsConfirmados.includes(c.id) && 
+        checkinsAvaliados.includes(c.id) && 
         !checkinsDesconfirmados.includes(c.id)
             ? '#a3d9a5'
             : '#eaf4ea'
@@ -387,8 +387,6 @@ function renderLista() {
         ${c.alertaFoiEmbora >= 2 ? `<p class="aviso-alerta">⚠️ Muitos usuários indicaram que este alerta não existe mais.</p>` : ''}
       </li>`;
   }).join('');
-  //console.log('checkindConfirmados = ' + checkinsConfirmados)
-  //console.log('checkindDesconfirmados = ' + checkinsDesconfirmados)
 }
 
 function confirmarCheckin(id, desconfirmar = false, xp = true) {
@@ -423,16 +421,21 @@ function confirmarCheckin(id, desconfirmar = false, xp = true) {
   atualizarPerfil();
 }
 
-function checkinIsGone(id, isGone = true){
+function checkinIsGone(id, isGone = true, xp = true){
   const c = checkins.find(item => item.id === id);
   if (!c) return;
   if (isGone) {
     c.alertaFoiEmbora++;
     usuario.alertaFoiEmbora++;
-    mostrarToast('Bug foi embora!');
+    if (xp === true) {
+      usuario.pontos += 2;
+      mostrarToast('Bug foi embora! +2 XP');
+    } else {
+      mostrarToast('Bug foi embora!');
+    }
 
     // Remove a confirmação
-    if (checkinsConfirmados.includes(id) && !checkinsDesconfirmados.includes(id)) {
+    if (checkinsAvaliados.includes(id) && !checkinsDesconfirmados.includes(id)) {
       c.confirmacoes--;
       checkinsDesconfirmados.push(id)
     }
@@ -953,8 +956,7 @@ function registrarEventos() {
 
 
     if (botaoConfirmar) {
-      //console.log(checkinsConfirmados, Number(botaoConfirmar.dataset.id));
-      if (checkinsConfirmados.includes(Number(botaoConfirmar.dataset.id))) {
+      if (checkinsAvaliados.includes(Number(botaoConfirmar.dataset.id))) {
         if (!checkinsDesconfirmados.includes(Number(botaoConfirmar.dataset.id))) {
           // Usuário removendo a confirmação
           // Fazer diminuir o contador de confirmações do check-in
@@ -970,18 +972,27 @@ function registrarEventos() {
         }
       } else {
         // Usuário confirmando pela primeira vez
-        checkinsConfirmados.push(Number(botaoConfirmar.dataset.id));
+        checkinsAvaliados.push(Number(botaoConfirmar.dataset.id));
         confirmarCheckin(Number(botaoConfirmar.dataset.id), false, true);
       }
+      console.log(Number(botaoConfirmar.dataset.id))
     }
     
     if (botaoAlertaFoiEmbora) {
+      // Desmarcar
       if (checkinsGone.includes(Number(botaoAlertaFoiEmbora.dataset.id))) {
         checkinsGone = checkinsGone.filter(item => item !== Number(botaoAlertaFoiEmbora.dataset.id));
         checkinIsGone(Number(botaoAlertaFoiEmbora.dataset.id), false);
       } else {
+        // Marcar X
         checkinsGone.push(Number(botaoAlertaFoiEmbora.dataset.id));
-        checkinIsGone(Number(botaoAlertaFoiEmbora.dataset.id), true);
+        const xp = checkinsAvaliados.includes(Number(botaoAlertaFoiEmbora.dataset.id))
+        checkinIsGone(Number(botaoAlertaFoiEmbora.dataset.id), true, !xp);
+        if (!checkinsAvaliados.includes(Number(botaoAlertaFoiEmbora.dataset.id))) {
+          checkinsAvaliados.push(Number(botaoAlertaFoiEmbora.dataset.id));
+          checkinsDesconfirmados.push(Number(botaoAlertaFoiEmbora.dataset.id));
+        }
+        console.log(Number(botaoAlertaFoiEmbora.dataset.id))
       }
     }
 

@@ -71,22 +71,43 @@
     <p class="noticia" id="noticia">&gt; carregando log da cidade...</p>
   </section>
 
+  <!-- ===== Comunicado de um gestor ainda não lido (js/app.js) ===== -->
+  <button type="button" class="aviso-comunicado" id="avisoComunicado" hidden></button>
+
   <!-- ===== Telas ===== -->
   <main>
     <!-- Mapa -->
     <section class="tela ativa" id="tela-mapa">
       <div id="mapa"></div>
       <button class="btn-flutuante" id="btnCentralizar">◎</button>
+      <!-- Só para demonstração: ver js/simulacao.js -->
+      <button class="btn-flutuante btn-simulacao" id="btnSimulacao" title="Demonstração (simulado)">🧪</button>
+      <!-- Aparece a até 50 m de um relato (renderCartaoVoto, em js/app.js) -->
+      <div class="cartao-voto" id="cartaoVoto" hidden></div>
     </section>
 
     <!-- Lista -->
     <section class="tela" id="tela-lista">
+      <div class="visoes" id="visoesLista" role="group" aria-label="Quais relatos mostrar">
+        <button type="button" data-visao="perto" aria-pressed="true">📍 Perto de mim</button>
+        <button type="button" data-visao="bairro" aria-pressed="false">🏘️ Bairro</button>
+        <button type="button" data-visao="cidade" aria-pressed="false">🏙️ Cidade</button>
+      </div>
+      <!-- Só na visão "Bairro" -->
+      <div class="busca-bairro" id="buscaBairro" hidden>
+        <input type="search" id="campoBairro" placeholder="🔍 Buscar bairro" aria-label="Buscar bairro" autocomplete="off">
+        <div class="bairros" id="opcoesBairro"></div>
+      </div>
       <div class="filtros">
         <select id="filtroCategoria">
           <option value="todas">Todas as categorias</option>
         </select>
+        <select id="filtroStatus">
+          <option value="abertos">Abertos</option>
+          <option value="encerrados">Encerrados</option>
+        </select>
       </div>
-      <p class="raio-info">Mostrando problemas em até 5 km de você</p>
+      <p class="raio-info" id="infoLista"></p>
       <ul class="lista" id="listaCheckins"></ul>
     </section>
 
@@ -117,7 +138,8 @@
       <div class="cartao estatisticas">
         <div><b id="statCheckins">0</b><span>check-ins</span></div>
         <div><b id="statFotos">0</b><span>com foto</span></div>
-        <div><b id="statConfirmacoes">0</b><span>confirmações</span></div>
+        <div><b id="statConfirmacoes">0</b><span>votos certos</span></div>
+        <div><b id="statReputacao">1</b><span>reputação</span></div>
       </div>
       <h3 class="subtitulo">Conquistas</h3>
       <div class="conquistas" id="listaConquistas"></div>
@@ -128,6 +150,22 @@
         <label>Scholars <input type="color" id="corScholars" value="#FFFFFF"></label>
         <button type="button" id="btnRestaurarCores">Restaurar</button>
       </div>
+
+      <!-- Demonstração: em produção, moderador precisa de login e de
+           verificação no servidor (ver CONTA_MODERADOR em js/app.js) -->
+      <h3 class="subtitulo">🛡️ Conta</h3>
+      <div class="cartao conta">
+        <span id="contaAtual">Cidadão</span>
+        <button type="button" id="btnTrocarConta">Entrar como moderador</button>
+      </div>
+    </section>
+
+    <!-- Moderação (só na conta de moderador) -->
+    <section class="tela" id="tela-moderacao">
+      <h3 class="subtitulo">🛡️ Relatos ativos</h3>
+      <p class="raio-info">Marque como resolvido quando o problema tiver sido consertado.
+        Para debater com outras áreas, <a href="gestores.html">abra o app dos gestores</a>.</p>
+      <ul class="lista" id="listaModeracao"></ul>
     </section>
   </main>
 
@@ -179,8 +217,14 @@
       <label>O que você encontrou?</label>
       <select id="campoCategoriaEdicao" disabled></select>
 
+      <p class="local-info" id="avisoTravado" hidden>🔒 Este relato já teve votos ou foi encerrado: só dá para mudar a descrição e a foto.</p>
+
       <!-- Campo extra das medições -->
       <div id="areaMedicaoEdicao"></div>
+
+      <div id="areaLocalEdicao" hidden>
+        <label class="opcao-local"><input type="checkbox" id="campoLocalEdicao"> 📍 Mudar para onde estou agora</label>
+      </div>
 
       <label>Gravidade</label>
       <div class="gravidade">
@@ -226,17 +270,73 @@
   </div>
 </div>
 
+  <!-- ===== Relato aberto pelo aviso de comunicado ===== -->
+  <div class="modal" id="modalRelato">
+    <div class="modal-conteudo">
+      <div class="modal-topo">
+        <h2>Relato</h2>
+        <button type="button" class="fechar" id="btnFecharRelato" aria-label="Fechar">✕</button>
+      </div>
+      <div id="relatoAberto"></div>
+    </div>
+  </div>
+
+  <!-- ===== Painel de demonstração (js/simulacao.js) ===== -->
+  <div class="modal" id="modalSimulacao">
+    <div class="modal-conteudo simulacao">
+      <div class="modal-topo">
+        <h2>🧪 Demonstração</h2>
+        <button class="fechar" id="btnFecharSimulacao">✕</button>
+      </div>
+      <p class="local-info">Tudo aqui é simulado: sem servidor, o app não recebe votos de outros aparelhos.</p>
+      <p class="local-info" id="simSituacao"></p>
+
+      <h3>Relato</h3>
+      <select id="simRelato"></select>
+      <div class="sim-botoes">
+        <button type="button" id="simIrAte">📍 Ir até ele</button>
+        <button type="button" id="simGpsReal">Voltar ao GPS real</button>
+      </div>
+
+      <h3>Votos de quem passa (até 3 pessoas)</h3>
+      <div class="sim-botoes">
+        <button type="button" id="simPassar">🚶 Simular quem passa</button>
+        <button type="button" id="simTodosVeem">Todos veem</button>
+        <button type="button" id="simNinguemVe">Ninguém vê</button>
+      </div>
+
+      <h3>Adiantar o relógio</h3>
+      <div class="sim-botoes">
+        <button type="button" data-avancar="4">+4 h</button>
+        <button type="button" data-avancar="24">+1 dia</button>
+        <button type="button" data-avancar="168">+7 dias</button>
+        <button type="button" id="simZerarRelogio">Relógio real</button>
+      </div>
+
+      <h3>Criar relatos</h3>
+      <div class="sim-botoes">
+        <button type="button" id="simVizinho">🏘️ De um vizinho</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== Navegação inferior ===== -->
   <nav class="nav-inferior">
     <button class="nav-btn ativo" data-tela="tela-mapa">🗺️<span>Mapa</span></button>
     <button class="nav-btn" data-tela="tela-lista">📋<span>Lista</span></button>
     <button class="nav-btn nav-novo" id="btnNovo">＋</button>
     <button class="nav-btn" data-tela="tela-perfil">👤<span>Perfil</span></button>
+    <button class="nav-btn" data-tela="tela-moderacao" id="btnModeracao" hidden>🛡️<span>Moderação</span></button>
   </nav>
 
   <div class="toast" id="toast"></div>
 
   <script src="js/dados.js"></script>
+  <script src="js/verificacao.js"></script>
+  <script src="js/comunicados.js"></script>
+  <script src="js/lugares.js"></script>
+  <!-- Só para demonstração: apague esta linha em produção -->
+  <script src="js/simulacao.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,150 @@
+# Updates – BugCity
+
+## 1. Agrupamento de check-ins no mapa
+
+**PROBLEMA (resolvido durante o terceiro encontro):** Um check-in realizado em um local onde já existia outro substituía o check-in anterior.
+
+**ERRO:** A interface exibia apenas um check-in por coordenada, fazendo com que os mais recentes sobrepusessem os antigos.
+
+**SOLUÇÃO:**
+- Adicionei `grupos = {}` à função `renderMapa()` e estabeleci uma margem de tolerância para as coordenadas.
+- Dessa forma, check-ins realizados na mesma coordenada ou em coordenadas próximas são agrupados.
+- Cada grupo é representado no mapa por um ícone com um número que indica a quantidade de check-ins nele presentes.
+- Ao clicar no ícone, uma view se expande, exibindo todos os check-ins daquele grupo, ordenados do mais recente para o mais antigo.
+- Ajustei a formatação dessa view para garantir a legibilidade dos check-ins e evitar que as imagens comprometam o layout.
+
+---
+
+## 2. Correção da contagem de XP e do nível máximo
+
+**PROBLEMA:** A contagem de XP não chegava a 500 pontos, impedindo que o usuário atingisse o nível *sudo Prefeito*.
+
+**ERRO:** O problema estava na função `atualizarPerfil()`, especificamente na linha `const proximo = NIVEIS[idx + 1]`.
+
+Quando `idx` era igual a 4, a variável `proximo` tentava acessar o índice 5 do array `NIVEIS`, que não existia. Consequentemente, seu valor era definido como `undefined`, interrompendo o fluxo de atualização do XP e do nível do usuário.
+
+**SOLUÇÃO:**
+- Adicionei uma condição `if` para verificar se `proximo` é igual a `undefined`.
+- Caso seja, significa que o usuário atingiu o nível máximo. Nesse cenário, a barra de progresso é preenchida completamente (100%) e o texto abaixo dela passa a exibir: *"Você atingiu o nível máximo!"*.
+- Caso contrário, o fluxo original é mantido normalmente.
+
+---
+
+## 3. Controle de confirmações e prevenção de XP duplicado
+
+**PROBLEMA:** Era possível confirmar um mesmo check-in quantas vezes o usuário quisesse. Isso gerava dois problemas:
+- **Gamificação:** o usuário conseguia acumular XP indevidamente ao confirmar repetidamente o mesmo check-in.
+- **Confiabilidade:** usuários mal-intencionados poderiam adicionar múltiplas confirmações a um check-in que já havia sido resolvido ou cujo alerta não estava mais presente no local.
+
+**ERRO:** A função `confirmarCheckin()` era chamada sempre que o usuário clicava em um elemento de `document.getElementById('listaCheckins')`, sem verificar se aquele check-in já havia sido confirmado anteriormente.
+
+**SOLUÇÃO:**
+- Criei o array `checkinsConfirmados = []`, responsável por armazenar os check-ins já confirmados pelo usuário. Assim, o XP referente à confirmação é concedido apenas uma vez.
+- Criei o array `checkinsDesconfirmados = []`, responsável por armazenar os check-ins que tiveram sua confirmação removida, permitindo que a interface responda corretamente às ações do usuário.
+- Adicionei dois novos parâmetros e duas novas condições `if` à função `confirmarCheckin()`.
+- Modifiquei o evento de clique em `document.getElementById('listaCheckins')` para realizar verificações com os dois arrays.
+
+Dessa forma, as verificações realizadas no evento de clique e dentro da função `confirmarCheckin()` trabalham em conjunto. O usuário recebe XP somente na primeira confirmação de cada check-in, mas continua podendo confirmar e desconfirmar o mesmo registro quantas vezes quiser.
+
+---
+
+## 4. Identificação de check-ins que não estão mais presentes no local
+
+**PROBLEMA:** Não existia uma maneira de indicar que um alerta já não estava mais presente no local informado.
+
+**SOLUÇÃO:**
+- Adicionei um botão com o emoji ❌ ao lado do botão de confirmação na tela *Lista*.
+- Essa opção deve ser selecionada quando o alerta não estiver mais presente naquele local.
+- Assim como acontece com as confirmações, também é possível desmarcar essa opção.
+- Dessa maneira, a própria comunidade pode contribuir para indicar a confiabilidade e a atualidade das informações.
+
+**Personalização da interface:**
+- Quando um check-in recebe duas ou mais marcações ❌, seu fundo passa a ter uma tonalidade avermelhada, acompanhado de uma mensagem no canto inferior.
+- Para implementar isso, adicionei duas condições `if` dentro de `lista.innerHTML` e a propriedade `flex-wrap: wrap;` à classe `.item`, permitindo que os elementos se reorganizem adequadamente.
+- A confirmação e a marcação ❌ são mutuamente exclusivas: ao selecionar uma, a outra é removida automaticamente.
+- Também personalizei a interface para representar visualmente essas alterações.
+
+---
+
+## 5. Ordenação dos check-ins na tela Lista
+
+**PROBLEMA:** Na tela *Lista*, os check-ins eram exibidos do mais antigo para o mais recente.
+
+**SOLUÇÃO:** Na função `renderLista()`, modifiquei a variável `const proximos` para receber o array `checkins` em ordem inversa. Assim, os registros mais recentes passam a aparecer no topo da lista.
+
+---
+
+## 6. Edição e exclusão de check-ins próprios
+
+**PROBLEMA:** Não era possível editar ou excluir um check-in criado pelo próprio usuário.
+
+**SOLUÇÃO:**
+- Adicionei um novo parâmetro `id` à classe `Usuario`, representado por um número de identificação de 10 algarismos.
+- Adicionei o parâmetro `idUsuario` a todos os check-ins, identificando o usuário responsável por sua criação.
+- Quando `checkin.idUsuario === usuario.id`, o sistema identifica que aquele registro pertence ao usuário e permite sua edição ou exclusão.
+- A exclusão é realizada removendo o check-in correspondente do array `checkins = []`.
+
+**IMPORTANTE:** Em um sistema real, online e com múltiplos usuários, a identificação precisaria ser implementada de maneira mais robusta, com IDs atribuídos individualmente. Como o projeto funciona offline, utilizei o número `1234567890` e `Math.random()` para representar essa identificação.
+
+---
+
+## 7. Personalização da foto de perfil
+
+Adicionei a possibilidade de personalizar a foto de perfil do usuário.
+
+---
+
+## 8. Atualização do nome de autor nos check-ins antigos
+
+**PROBLEMA:** Quando o usuário alterava seu nome de perfil, os check-ins antigos continuavam exibindo o nome de usuário anterior como autor.
+
+**SOLUÇÃO:**
+- Criei o array `checkinsAutorais = []`, responsável por armazenar os check-ins criados pelo usuário.
+- Quando o nome do perfil é atualizado, o sistema percorre esse array e atualiza o nome do autor em todos os registros correspondentes.
+- Na função `enviarCheckin()`, adicionei uma condição que verifica se o ID do usuário responsável pela criação do check-in é `1234567890`. Caso seja, o registro também é adicionado a `checkinsAutorais`.
+
+**OBSERVAÇÃO:** Em um sistema online, sem a criação de check-ins de exemplo, essa verificação específica não seria necessária. O próprio fluxo de criação dos check-ins seria responsável por alimentar o array com os registros do usuário.
+
+---
+
+## 9. Persistência dos novos arrays no armazenamento local
+
+**PROBLEMA:** Os novos arrays criados durante o desenvolvimento não eram preservados após a atualização da página.
+
+**SOLUÇÃO:** Analisei o funcionamento do armazenamento local (`localStorage`) já implementado no projeto e repliquei a lógica para os novos arrays. Dessa forma, seus dados também são salvos e recuperados corretamente após a atualização da página.
+
+---
+
+## 10. Implementação da edição de check-ins
+
+**PROBLEMA:** Não era possível editar os check-ins já cadastrados.
+
+**SOLUÇÃO:**
+- Criei um modal de edição baseado na estrutura do modal de criação de check-ins.
+- Implementei a função `atualizarCampoMedicaoEdicao()`, responsável por atualizar o campo de medição durante a edição, quando aplicável.
+- Com base na função `abrirModal()`, desenvolvi `abrirModalEdicao()`, que preenche os campos com os valores previamente registrados no check-in.
+- Dessa forma, o usuário consegue visualizar e modificar as informações existentes antes de salvar as alterações.
+
+---
+
+## 11. Compressão de imagens para armazenamento
+
+**PROBLEMA:** As fotos dos check-ins não eram preservadas após a atualização da página, pois ultrapassavam o limite de armazenamento disponível no `localStorage` (aproximadamente 5 MB).
+
+**SOLUÇÃO:**
+- Implementei um processo de compressão de imagens por meio da função `comprimirImagem()`.
+- Adicionei também o processo de descompressão, permitindo recuperar as imagens para exibição na interface.
+- Dessa forma, as imagens ocupam menos espaço no armazenamento local, reduzindo a possibilidade de ultrapassar seu limite.
+
+Além disso, durante a edição de um check-in, utilizei `Object.assign()` para atualizar diretamente o objeto original, preservando sua referência:
+
+```javascript
+Object.assign(checkinEmEdicao, {
+  gravidade: Number(gravidade),
+  descricao: descricao,
+  valor: valor,
+  foto: foto
+});
+```
+
+Assim, as alterações realizadas no modal são aplicadas diretamente ao check-in correspondente.

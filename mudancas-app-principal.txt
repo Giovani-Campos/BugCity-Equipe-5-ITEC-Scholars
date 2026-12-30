@@ -1,0 +1,213 @@
+BUGCITY - O QUE MUDOU NO APP PRINCIPAL (app do cidadão)
+=======================================================
+
+Comparação entre a versão de 29/12/2026, antes destas mudanças (itens 1 a
+11 do updates.txt), e a versão de 30/12/2026.
+
+COMO LER: "Onde" mostra o arquivo, a função e a linha. As linhas valem para
+a versão de 30/12/2026. Se o código mudar, procure pelo nome da função.
+O motivo de cada mudança está no updates.txt, itens 12 a 21.
+
+
+RESUMO DOS ARQUIVOS
+-------------------
+Novos
+  js/verificacao.js   regras de votação, reputação, prazos e agrupamento
+  js/comunicados.js   regras dos avisos dos gestores aos moradores
+  js/lugares.js       bairro e cidade dos relatos
+  js/simulacao.js     painel de demonstração (botão 🧪 no mapa)
+  testes/             testes das regras (ex.: node testes/verificacao.test.js)
+Alterados
+  js/app.js           telas e eventos (a maior parte das mudanças)
+  js/dados.js         campo "duracao" nas categorias; AREAS, REGIOES, APOIOS
+  index.html          elementos novos nas telas
+  css/style.css       estilos novos
+Os arquivos de regras não mexem na tela nem no localStorage. Quem faz isso
+é o app.js.
+
+
+MUDANÇAS
+--------
+
+1. VOTAÇÃO NO LUGAR DO 👍 E DO ❌
+   Antes:  botões na lista; qualquer pessoa votava de qualquer lugar.
+   Agora:  um cartão no mapa, só a até 50 m do relato e com GPS: "Vi aqui",
+           "Não está aqui" ou "Não reparei". O autor não vota no próprio
+           relato. O relato novo entra "em avaliação" e os votos decidem
+           se ele é confirmado ou falso.
+   Onde:   js/verificacao.js  decidir() (81), votar() (241), votarAvaliacao() (261),
+                              REGRAS (31) (valores fáceis de mudar)
+           js/app.js          renderCartaoVoto() (554), votarNoRelato() (595),
+                              aplicarResultado() (310)
+           index.html         #cartaoVoto (86)
+
+2. REPUTAÇÃO E XP
+   Antes:  XP na hora: 2 por relato, 5 por foto e 2 por confirmação.
+   Agora:  o XP sai quando os votos decidem: 10 para o autor e 2 para quem
+           votou certo, multiplicados pela reputação. Ela vai de 0,1 a 2,
+           sobe com acertos, cai com erros e é o peso do voto.
+           Medições não passam por votação e pagam na hora, como antes.
+   Onde:   js/verificacao.js  aplicarEfeito() (407), xpDoEfeito() (403)
+           js/app.js          htmlAutor() (280), atualizarPerfil() (1185)
+           index.html         #statReputacao (142) (Perfil)
+
+3. SITUAÇÃO E PRAZO DE CADA RELATO
+   Antes:  o relato ficava no app até o autor apagar.
+   Agora:  cada relato tem um "status": em_avaliacao, ativo (aparece como
+           "confirmado"), resolvido, falso ou expirado. Os prazos dependem
+           do campo "duracao" da categoria:
+
+                                         curta    media     longa
+           prazo da avaliação            4 h      24 h      7 dias
+           expira sem reconfirmação      1 dia    7 dias    30 dias
+           resolvido fica no mapa        1 dia    3 dias    7 dias
+           falso fica no mapa            12 h     1 dia     2 dias
+
+           Cada voto na avaliação reinicia o prazo dela. Sem decisão, o
+           relato é excluído. "Não está aqui" num relato confirmado abre
+           uma nova votação, que pode marcá-lo como resolvido.
+           Só relatos confirmados e medições contam no HP do bairro.
+   Onde:   js/dados.js        CATEGORIAS (42) (campo "duracao")
+           js/verificacao.js  DURACOES (25), votarAtivo() (283),
+                              processarTempo() (312), apareceNoMapa() (126)
+           js/app.js          verificarPrazos() (350), atualizarIndice() (1140)
+
+4. SELOS E CORES
+   Antes:  todos os relatos tinham a mesma aparência.
+   Agora:  selo no mapa e caixa colorida na lista: amarelo = em avaliação,
+           azul = confirmado, verde = resolvido, vermelho = falso,
+           cinza = expirado. Medições ficam em branco e sem selo.
+   Onde:   js/app.js          htmlSelo() (290), classeSituacao() (302),
+                              criarIcone() (697), opcoesMarcador() (843)
+           css/style.css      seção "Verificação e reputação" (541)
+
+5. RELATOS PRÓXIMOS VIRAM UM MARCADOR SÓ
+   Antes:  agrupava pela coordenada arredondada, e dois relatos a 2 m podiam
+           ficar separados, um em cima do outro.
+   Agora:  agrupa os que se cobririam na tela e refaz a cada zoom. Tocar no
+           grupo aproxima o mapa ou, se for o mesmo local, abre a lista.
+   Onde:   js/verificacao.js  agrupar() (157)
+           js/app.js          renderMapa() (727), agruparNoZoom() (716),
+                              criarMarcador() (743), aproximar() (780)
+
+6. LISTA: PERTO DE MIM, BAIRRO E CIDADE
+   Antes:  só relatos a até 5 km.
+   Agora:  três botões no topo, com busca de bairro, e um filtro de abertos
+           ou encerrados. O nome do bairro vem do OpenStreetMap (1 consulta
+           por segundo) e fica guardado no aparelho.
+   Onde:   js/lugares.js      lerResposta() (31), bairros() (49), buscar() (63)
+           js/app.js          renderLista() (1044), htmlItemLista() (1080),
+                              descobrirLugares() (961), renderBairros() (993)
+           index.html         #visoesLista (91), #buscaBairro (97),
+                              #filtroStatus (105)
+
+7. DATA LEGÍVEL
+   Antes:  2026-12-30T13:36:56.565Z
+   Agora:  30/12, 10:36 (hora local)
+   Onde:   js/app.js          formatarData() (151)
+
+8. RELATO REPETIDO
+   Antes:  criava outro relato igual.
+   Agora:  a mesma categoria a menos de 30 m de um relato aberto vira um
+           voto "Vi aqui" nele. A descrição e a foto novas são descartadas.
+   Onde:   js/verificacao.js  encontrarDuplicado() (140)
+           js/app.js          enviarCheckin() (1406), votarNoExistente() (1501)
+
+9. EDITAR E APAGAR
+   Antes:  sempre liberado, mas sem trocar a categoria nem o local.
+   Agora:  dá para trocar também a categoria e o local. No primeiro voto,
+           categoria, local e gravidade travam, e só a descrição e a foto
+           mudam. O autor não apaga um relato em avaliação que já tem votos.
+   Onde:   js/verificacao.js  podeEditarTudo() (134), podeApagar() (137)
+           js/app.js          abrirModalEdicao() (1243), envio de formEditarCheckin (1313),
+                              apagarCheckin() (1117)
+           index.html         #avisoTravado (220), #areaLocalEdicao (225)
+
+10. COMUNICADOS DOS GESTORES
+   Antes:  não existia.
+   Agora:  o aviso do gestor aparece no relato. Quem relatou ou votou recebe
+           uma mensagem uma vez, e uma barra fica na tela até a pessoa ler.
+   Onde:   js/comunicados.js  ler() (27), paraPessoa() (88)
+           js/app.js          htmlComunicados() (466), avisarComunicados() (506),
+                              renderAvisoComunicado() (483), abrirRelato() (530)
+           index.html         #avisoComunicado (75), #modalRelato (274)
+
+11. CONTA DE MODERADOR (demonstração)
+   Antes:  não existia.
+   Agora:  um botão no Perfil abre a tela Moderação, onde dá para marcar um
+           relato como resolvido. Não tem senha.
+   Onde:   js/app.js          renderModeracao() (632), resolverRelato() (666),
+                              trocarConta() (678)
+           index.html         #tela-moderacao (164), #btnTrocarConta (159)
+
+12. PAINEL DE DEMONSTRAÇÃO 🧪
+   Antes:  não existia.
+   Agora:  simula votos, posição e passagem do tempo. Para tirar do app,
+           apague no index.html a linha do script e o botão btnSimulacao.
+   Onde:   js/simulacao.js    (arquivo todo)
+           index.html         #btnSimulacao (84), #modalSimulacao (285),
+                              script (339)
+
+
+CORREÇÕES DE ERROS (todas em js/app.js)
+---------------------------------------
+- O HP do bairro só atualizava ao abrir o app
+    atualizarTela() (365), redesenhar() (394)
+- O relato ficava no local onde o app foi aberto, mesmo se a pessoa andasse
+    lerPosicao() (250), acompanharPosicao() (257)
+- Sem resposta do GPS, o app esperava para sempre: agora segue em 12 s
+    obterPosicao() (222)
+- Textos digitados podiam virar HTML na página
+    esc() (133)
+- Tocar várias vezes em enviar criava relatos repetidos
+    enviarCheckin() (1406)
+- Trocar o nome não atualizava os relatos antigos depois de recarregar
+    migrarDados() (89)
+- A foto de um relato apagado continuava ocupando espaço
+    removerRelato() (304)
+- Uma mensagem apagava a outra: agora entram em fila
+    mostrarToast() (196), proximoToast() (201)
+- Duas abas abertas podiam desfazer mudanças uma da outra
+    aoGravarEmOutraAba() (375)
+- Os exemplos voltavam quando a lista ficava vazia
+    iniciar() (1777)
+- O evento da foto de perfil era registrado várias vezes
+    registrarEventos() (1581)
+
+
+O QUE SAIU DO CÓDIGO
+--------------------
+js/app.js      confirmarCheckin() e checkinIsGone()
+               variáveis checkinsConfirmados, checkinsDesconfirmados e
+               checkinsGone
+Relato         campos confirmacoes e alertaFoiEmbora: relatos antigos podem
+               ainda ter, mas o app não usa mais
+css/style.css  .btn-confirmar, .btn-alertaFoiEmbora, .item-alerta e
+               .aviso-alerta
+
+
+DADOS SALVOS NO NAVEGADOR (localStorage)
+----------------------------------------
+Relato ganhou  duracao, status, criadoEm, avaliacaoDesde, confirmadoEm,
+               encerradoEm, janela, totalJanelas e votos
+               novoRelato() (92), em js/verificacao.js
+Chaves novas   bugcity_pessoas, bugcity_conta, bugcity_lugares,
+               bugcity_comunicados, bugcity_comunicados_lidos e
+               bugcity_simulacao_relogio
+Sem uso        bugcity_checkins_confirmados, bugcity_checkins_desconfirmados
+               e bugcity_checkins_gone
+Dados antigos  convertidos ao abrir o app: os relatos viram "ativo" e
+               mantêm as fotos, e o XP não muda. Os likes não viram votos.
+               migrarDados() (89), em js/app.js
+
+
+ATENÇÃO
+-------
+- Sem servidor, tudo fica no navegador de cada pessoa. Os votos de outros
+  moradores são simulados, e os comunicados só chegam a janelas do mesmo
+  navegador.
+- O app dos gestores (gestores.html, js/gestao.js, js/gestores.js e
+  css/gestores.css) é uma página separada, explicada em
+  mudancas-app-gestores.txt. Ele usa os mesmos relatos (bugcity_checkins) e
+  também js/verificacao.js, js/comunicados.js e js/dados.js: ao mudar um
+  deles, teste os dois apps.

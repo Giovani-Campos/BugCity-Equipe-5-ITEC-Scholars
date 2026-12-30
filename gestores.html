@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0F172A">
+  <title>BugCity Gestores | ITEC Scholars – Desafio 3</title>
+  <link rel="icon" href="assets/bugcity-icone.svg" type="image/svg+xml">
+
+  <!-- Leaflet (mapa) via CDN, a mesma versão do app do cidadão -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <link rel="stylesheet" href="css/gestores.css">
+</head>
+<body>
+
+  <header class="topo">
+    <img src="assets/bugcity-logo.svg" class="logo" alt="BugCity">
+    <span class="etiqueta">Gestores</span>
+    <nav class="abas">
+      <button data-tela="relatos" class="ativa">Relatos <span class="contador" id="contadorRelatos" hidden></span></button>
+      <button data-tela="casos">Casos <span class="contador" id="contadorCasos" hidden></span></button>
+      <button data-tela="conversas">Conversas <span class="contador" id="contadorConversas" hidden></span></button>
+    </nav>
+    <button class="quem" id="btnTrocarGestor" title="Trocar de gestor ou de região"></button>
+  </header>
+
+  <p class="aviso-topo" id="avisoSemDados" hidden>
+    Ainda não há relatos neste navegador. <a href="index.html" target="_blank">Abra o app do cidadão</a> uma vez e volte aqui.
+  </p>
+
+  <main>
+    <!-- Relatos: lista e mapa -->
+    <section class="tela tela-relatos ativa" id="tela-relatos">
+      <div class="lista-area">
+        <div class="filtros">
+          <div class="abas-relatos" id="abasRelatos"></div>
+          <select id="filtroArea" aria-label="Área"></select>
+        </div>
+        <div class="lista" id="listaRelatos"></div>
+      </div>
+      <div id="mapa"></div>
+    </section>
+
+    <!-- Casos: quadro ou um caso aberto -->
+    <section class="tela" id="tela-casos">
+      <div id="quadro"></div>
+      <div class="caso" id="caso" hidden>
+        <div class="caso-info" id="casoInfo"></div>
+        <div class="conversa" id="conversaCaso"></div>
+      </div>
+    </section>
+
+    <!-- Conversas -->
+    <section class="tela tela-conversas" id="tela-conversas">
+      <nav class="canais" id="canais"></nav>
+      <div class="conversa" id="conversaCanal"></div>
+    </section>
+  </main>
+
+  <!-- Formulários das ações (montados pelo JS) -->
+  <dialog id="dialogo">
+    <form id="formDialogo">
+      <h2 id="dialogoTitulo"></h2>
+      <div id="dialogoCampos"></div>
+      <p class="erro" id="dialogoErro" role="alert"></p>
+      <div class="dialogo-botoes">
+        <button type="button" id="dialogoCancelar">Cancelar</button>
+        <button type="submit" class="principal" id="dialogoConfirmar"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Entrada de DEMONSTRAÇÃO: em produção, aqui entra o login -->
+  <dialog id="entrada">
+    <h2>Entrar como</h2>
+    <p>Gestores fictícios, para demonstração. Cada gestor só vê e conversa com a própria região.</p>
+    <label>Região<select id="escolhaRegiao"></select></label>
+    <div id="listaGestores"></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="js/dados.js"></script>
+  <script src="js/verificacao.js"></script>
+  <script src="js/comunicados.js"></script>
+  <script src="js/gestao.js"></script>
+  <script src="js/gestores.js"></script>
+</body>
+</html>

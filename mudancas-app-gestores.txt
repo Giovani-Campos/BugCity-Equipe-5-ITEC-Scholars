@@ -1,0 +1,202 @@
+BUGCITY - APP DOS GESTORES: O QUE FOI FEITO E ONDE ESTÁ NO CÓDIGO
+=================================================================
+
+
+PARA ABRIR: use um servidor local (veja o README), abra o index.html uma vez,
+para criar os relatos, e depois o gestores.html no mesmo navegador.
+
+
+ARQUIVOS
+--------
+Só deste app
+  gestores.html          página e janelas
+  css/gestores.css       estilos
+  js/gestao.js           regras: permissões, casos, conversas e regiões
+  js/gestores.js         telas, eventos, leitura e gravação dos dados
+  testes/gestao.test.js  testes das regras: node testes/gestao.test.js
+Usados também pelo app do cidadão
+  js/dados.js            categorias, áreas e regiões
+  js/verificacao.js      situação dos relatos, prazos e agrupamento no mapa
+  js/comunicados.js      avisos aos moradores
+O gestao.js não mexe na tela nem no localStorage. Quem faz isso é o
+gestores.js.
+
+
+FUNCIONALIDADES
+---------------
+
+1. ENTRADA (demonstração)
+   O que faz:  a pessoa escolhe a região e um gestor fictício. Não há senha.
+               Cada janela do navegador pode ter um gestor diferente.
+   Onde:       js/gestores.js   PESSOAS (20), escolherGestor() (962), entrar() (972)
+               gestores.html    #entrada (76)
+
+2. ÁREAS E REGIÕES
+   O que faz:  são 6 áreas (Limpeza Urbana, Saúde, Obras e Drenagem, Defesa
+               Civil, Água e Energia, Meio Ambiente) e a Coordenação. Cada
+               tipo de problema pertence a uma área. Medições e coisas boas
+               não têm área. São 27 regiões, uma por capital, e o relato vai
+               para a mais próxima. O gestor só vê relatos, casos e conversas
+               da própria região.
+   Onde:       js/dados.js      AREAS (173), REGIOES (186)
+               js/gestao.js     COORDENACAO (34), areaDaCategoria() (59),
+                                regiaoDe() (63)
+               js/gestores.js   lerDaRegiao() (121)
+
+3. TELA RELATOS (a inicial)
+   O que faz:  lista com três abas (Ativos, Em avaliação, Concluídos), filtro
+               por área e mapa ao lado. Tocar num marcador mostra os relatos
+               dele. Relatos próximos viram um marcador só. Cores: amarelo =
+               em avaliação, azul = confirmado, verde = resolvido.
+   Onde:       js/gestores.js   renderRelatos() (379), htmlRelato() (418),
+                                daAreaEscolhida() (335), renderMapa() (358)
+               gestores.html    #tela-relatos (35)
+               css/gestores.css seção "Relatos: lista e mapa" (83)
+
+4. MARCAR COMO CONCLUÍDO
+   O que faz:  o relato vira "resolvido" no app do cidadão e guarda quem
+               concluiu. A mensagem aos moradores é opcional. Se o relato era
+               o último em aberto de um caso, o caso termina junto. Não dá
+               para desfazer.
+   Quem pode:  a área daquele tipo de problema, a responsável pelo caso ou a
+               Coordenação. Só para relatos já confirmados.
+   Onde:       js/gestao.js     cuidaDoRelato() (85), concluirRelato() (477),
+                                darBaixa() (419)
+               js/gestores.js   dialogoConcluirRelato() (480),
+                                concluirRelato() (246), salvarConclusao() (214)
+
+5. CONCLUÍDOS DOS ÚLTIMOS 30 DIAS
+   O que faz:  a aba e o mapa começam só com os recentes. O botão "Ver mais
+               antigos" mostra o resto. Nada é apagado.
+   Onde:       js/gestores.js   DIAS_CONCLUIDOS (331), concluidoRecente() (332)
+
+6. AVISAR MORADORES
+   O que faz:  envia uma mensagem de até 280 caracteres, com frases prontas.
+               Ela aparece no relato, no app do cidadão. Os moradores não
+               respondem.
+   Quem pode:  os mesmos do item 4. Só quem escreveu apaga.
+   Onde:       js/gestores.js   dialogoAvisar() (459), FRASES_PRONTAS (457),
+                                htmlComunicados() (410)
+               js/comunicados.js criar() (45), apagar() (69), LIMITE (18)
+
+7. CASOS (quando várias áreas precisam trabalhar juntas)
+   O que faz:  junta relatos do mesmo problema. É opcional e começa no botão
+               "Trabalhar com outras áreas". O app sugere casos e relatos a
+               menos de 200 m. Cada caso passa por quatro etapas: A debater,
+               Combinado, Em execução e Concluído.
+   Quem pode:  qualquer gestor da região abre um caso. Medições e coisas boas
+               não entram.
+   Onde:       js/gestao.js     SITUACOES (36), abrirCaso() (175),
+                                juntarRelato() (222), tirarRelato() (233),
+                                sugerirCaso() (101), impedimento() (93)
+               js/gestores.js   dialogoAbrirCaso() (491), renderQuadro() (564)
+               gestores.html    #tela-casos (47)
+
+8. QUEM CUIDA DO CASO
+   O que faz:  o app pede à área do relato mais grave que assuma. Ela aceita
+               ou recusa, com motivo. Sem resposta em 24 h (4 h com risco à
+               vida), o caso fica sem responsável, e outra área pode assumir.
+   Quem pode:  a responsável pode pedir para passar o caso. A escolha da
+               Coordenação vale na hora.
+   Onde:       js/gestao.js     pedirResponsavel() (267), responderPedido() (282),
+                                oferecer() (294), processarPedido() (535),
+                                REGRAS (28) (prazos)
+
+9. O QUE FAZER AGORA
+   O que faz:  a lista "Para você agora" reúne os casos que esperam uma ação
+               do gestor. Dentro do caso, aparece um botão principal por vez.
+               O resto fica em "Mais opções".
+   Onde:       js/gestao.js     tarefa() (128)
+               js/gestores.js   pendentes() (558), htmlAgora() (606),
+                                htmlMaisOpcoes() (675), ACOES_CASO (743)
+
+10. URGÊNCIA, PLANO E CONCLUSÃO DO CASO
+   O que faz:  cada área dá sua opinião sobre a urgência e pode marcar risco
+               à vida. O plano diz o que será feito, quem faz, até quando e a
+               prioridade. Concluir o caso resolve todos os relatos
+               confirmados dele. Os que estão em avaliação seguem na votação.
+   Quem pode:  opinar, as áreas do caso. Definir o plano, concluir e reabrir,
+               só a responsável ou a Coordenação.
+   Onde:       js/gestao.js     marcarUrgencia() (329), marcarRisco() (339),
+                                combinarPlano() (383), mover() (393), concluir() (458),
+                                reabrir() (404)
+               js/gestores.js   renderCaso() (704), htmlOpinioes() (627),
+                                dialogoPlano() (729), concluirCaso() (239)
+
+11. CONVERSAS
+   O que faz:  um canal para todas as áreas da região, um só para cada área e
+               um em cada caso. Escrever #3 cria um atalho para o caso 3.
+               "Registrar decisão" destaca a mensagem no plano do caso. Há
+               contador de mensagens novas.
+   Quem pode:  todos da região leem a conversa de um caso, mas só escreve
+               quem participa dele. A Coordenação participa de todos e não
+               tem canal interno.
+   Onde:       js/gestao.js     podeLer() (562), podeEscrever() (568), escrever() (577),
+                                naoLidas() (625)
+               js/gestores.js   renderConversa() (784), renderCanais() (850),
+                                htmlTexto() (820), marcarLido() (876)
+               gestores.html    #tela-conversas (56)
+
+12. ATUALIZAÇÃO AUTOMÁTICA
+   O que faz:  ao abrir, a cada minuto e quando outra janela grava, o app
+               confere se algum relato mudou de situação e se algum pedido
+               venceu. O que mudou é escrito na conversa do caso.
+   Onde:       js/gestao.js     sincronizar() (510), processarPedido() (535)
+               js/gestores.js   atualizarSozinho() (187), registrarEventos() (1031)
+
+13. BOTÃO 🧪 SIMULAR (demonstração)
+   O que faz:  cria respostas fictícias de outros gestores nas conversas.
+   Onde:       js/gestores.js   simularRespostas() (55),
+                                simularRespostaNoCanal() (77)
+
+
+LIGAÇÃO COM O APP DO CIDADÃO
+----------------------------
+- Os dois apps usam os mesmos relatos, na chave bugcity_checkins.
+- Concluir um relato também dá XP e reputação a quem tinha votado "Não está
+  aqui" e estava certo
+    resolverPorModerador() (372), em js/verificacao.js
+- O app do cidadão percebe a mudança e avisa o autor
+    aoGravarEmOutraAba() (375), em js/app.js
+- Os comunicados são escritos aqui e só lidos lá
+    carregarComunicados() (416), em js/app.js
+
+
+DADOS SALVOS NO NAVEGADOR
+-------------------------
+localStorage, só deste app
+  bugcity_gestao_casos       casos
+  bugcity_gestao_mensagens   mensagens e avisos do sistema
+  bugcity_gestao_leituras    última mensagem lida por gestor e canal
+localStorage, dividido com o app do cidadão
+  bugcity_checkins, bugcity_checkins_autorais, bugcity_pessoas e
+  bugcity_usuario            mudam quando um relato ou caso é concluído
+  bugcity_comunicados        avisos aos moradores
+  bugcity_simulacao_relogio  só leitura
+sessionStorage
+  bugcity_gestao_gestor      gestor desta janela, por exemplo "mg:g5"
+Os nomes ficam em CHAVES (87) e SESSAO_GESTOR (101), em js/gestores.js.
+
+
+CUIDADOS AO MEXER
+-----------------
+- Para MOSTRAR dados, use lerDaRegiao(). Para GRAVAR, use ler(): senão os
+  casos das outras regiões se perdem.
+    ler() (109), lerDaRegiao() (121), gravar() (131)
+- Para mudar um caso, passe por agirNoCaso(): ele lê os dados na hora, aplica
+  a regra, grava e escreve o aviso na conversa.
+    agirNoCaso() (159)
+- Todo texto digitado precisa passar por esc() antes de virar HTML.
+    esc() (272)
+- Ao mudar dados.js, verificacao.js ou comunicados.js, teste os dois apps.
+
+
+O QUE FALTA PARA USO REAL
+-------------------------
+- Login. Hoje qualquer pessoa entra como qualquer gestor, e as permissões só
+  são conferidas no navegador.
+- Servidor. Hoje mensagens, casos e avisos só circulam entre janelas do
+  mesmo navegador.
+- Limites oficiais dos municípios (IBGE) no lugar da capital mais próxima.
+- Tirar o que é de demonstração: PESSOAS, a janela de entrada e o 🧪 Simular.
+As próximas etapas estão em docs/app-gestores-proposta.md.

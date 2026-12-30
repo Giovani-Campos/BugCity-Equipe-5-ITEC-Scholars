@@ -39,7 +39,7 @@ Quando `idx` era igual a 4, a variável `proximo` tentava acessar o índice 5 do
 **ERRO:** A função `confirmarCheckin()` era chamada sempre que o usuário clicava em um elemento de `document.getElementById('listaCheckins')`, sem verificar se aquele check-in já havia sido confirmado anteriormente.
 
 **SOLUÇÃO:**
-- Criei o array `checkinsConfirmados = []`, responsável por armazenar os check-ins já confirmados pelo usuário. Assim, o XP referente à confirmação é concedido apenas uma vez.
+- Criei o array `checkinsAvaliados = []`, responsável por armazenar os check-ins já avaliados pelo usuário. Assim, o XP referente à confirmação é concedido apenas uma vez.
 - Criei o array `checkinsDesconfirmados = []`, responsável por armazenar os check-ins que tiveram sua confirmação removida, permitindo que a interface responda corretamente às ações do usuário.
 - Adicionei dois novos parâmetros e duas novas condições `if` à função `confirmarCheckin()`.
 - Modifiquei o evento de clique em `document.getElementById('listaCheckins')` para realizar verificações com os dois arrays.
